@@ -184,3 +184,56 @@ test.describe('日文版', () => {
     await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
   });
 });
+
+test.describe('我的位置全站共用', () => {
+  // 模擬實際手機：每次向裝置要位置，回傳的座標都略有不同（室內定位飄移）
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __geoCalls: number };
+      w.__geoCalls = 0;
+      navigator.permissions.query = (async () => ({ state: 'granted' })) as never;
+      navigator.geolocation.getCurrentPosition = (ok) => {
+        w.__geoCalls += 1;
+        const drift = w.__geoCalls * 0.002; // 每次偏移約 200 公尺
+        ok({
+          coords: { latitude: 25.04 + drift, longitude: 121.56, accuracy: 30 },
+          timestamp: Date.now(),
+        } as GeolocationPosition);
+      };
+    });
+  });
+
+  const geoCalls = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => (window as unknown as { __geoCalls: number }).__geoCalls);
+
+  test('切換分頁沿用同一個位置，不重新定位', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    expect(await geoCalls(page)).toBe(1);
+
+    await page.getByRole('link', { name: '回報煙味' }).click();
+    await expect(page.getByRole('heading', { name: '回報你聞到的煙味' })).toBeVisible();
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    expect(await geoCalls(page)).toBe(1);
+
+    await page.getByRole('link', { name: '找吸菸區' }).click();
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    expect(await geoCalls(page)).toBe(1);
+  });
+
+  test('在任一頁重新定位，其他頁也用新位置', async ({ page }) => {
+    await page.goto('/report');
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    expect(await geoCalls(page)).toBe(1);
+    await page.getByRole('button', { name: '📍 用我目前的位置' }).click();
+    await expect.poll(() => geoCalls(page)).toBe(2);
+
+    await page.getByRole('link', { name: '找吸菸區' }).click();
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    // 回到找吸菸區不再要位置；藍點在地圖中央（地圖以共用的使用者位置為中心）
+    expect(await geoCalls(page)).toBe(2);
+    const map = await page.getByTestId('user-location').evaluate((el) => (el as HTMLElement).style.cssText);
+    expect(map).toContain('left: 50%');
+    expect(map).toContain('top: 50%');
+  });
+});

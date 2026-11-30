@@ -5,6 +5,7 @@ import { useGeolocation } from '../../hooks/useGeolocation';
 import { useLang, useT } from '../../i18n/context';
 import type { Dict } from '../../i18n/dict';
 import { fetchAllAreas } from '../../lib/data';
+import { distanceMeters } from '../../lib/geo';
 import { areaPath, replacePath, tabPath } from '../../lib/routes';
 import { areaMeta, HOME_META } from '../../lib/seo';
 import { areaSlug } from '../../lib/slug';
@@ -95,14 +96,15 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
   }, [selectedId, allAreas, lang]);
 
   // 顯示：目前地圖視野內的吸菸點（視野未知前先全部顯示）。
-  // 尚未取得使用者位置時，距離是從地圖預設中心算的，不能當成「步行時間」顯示。
-  const visible = useMemo(
-    () =>
-      allAreas
-        .filter((a) => !bounds || inBounds(a, bounds))
-        .map((a) => (userLocation ? a : { ...a, distance_m: undefined })),
-    [allAreas, bounds, userLocation],
-  );
+  // 步行時間一律從「使用者位置」計算（資料庫回傳的距離是從地圖中心算的，
+  // 地圖移到某個吸菸區時就不是使用者的步行距離）；尚未定位則不顯示步行時間。
+  const visible = useMemo(() => {
+    const inView = allAreas.filter((a) => !bounds || inBounds(a, bounds));
+    if (!userLocation) return inView.map((a) => ({ ...a, distance_m: undefined }));
+    return inView
+      .map((a) => ({ ...a, distance_m: distanceMeters(userLocation, a) }))
+      .sort((x, y) => x.distance_m - y.distance_m);
+  }, [allAreas, bounds, userLocation]);
 
   const selected = visible.find((a) => a.id === selectedId) ?? null;
 
