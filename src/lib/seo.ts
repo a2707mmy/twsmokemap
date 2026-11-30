@@ -5,7 +5,7 @@
 //   網站內文用正式的「吸菸區」，標題／描述同時涵蓋兩種寫法。
 // - 日文：日本使用者搜尋「喫煙所マップ」「喫煙所 地図」「台北 喫煙所」。
 
-import { districtName, hoursText } from '../i18n/areaText';
+import { districtName, hoursText, spotText } from '../i18n/areaText';
 import type { Lang } from '../i18n/lang';
 import type { SmokingArea } from './types';
 
@@ -105,6 +105,8 @@ export function areaMeta(area: AreaLike, lang: Lang = 'zh'): PageMeta {
   if (lang === 'ja') {
     const parts = [`台北市${district}の喫煙所「${area.name.trim()}」（${address}）。`];
     if (hours) parts.push(`利用時間：${hoursText(hours, 'ja')}。`);
+    const spotJa = spotText(spot, 'ja');
+    if (spotJa) parts.push(`場所：${spotJa}。`);
     parts.push('地図で場所を確認し、Google マップで徒歩ルートを案内できます。');
     return {
       title: `${label}｜${CITY}・${district}｜${SITE_NAME.ja}`,

@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { FAQ, RULES } from '../src/features/rules/rulesData';
-import { districtName, hoursText } from '../src/i18n/areaText';
+import { districtName, hoursText, spotText } from '../src/i18n/areaText';
 import { DICT } from '../src/i18n/dict';
 import { HTML_LANG, LANGS, OG_LOCALE, type Lang } from '../src/i18n/lang';
 import { distanceMeters, formatWalk } from '../src/lib/geo';
@@ -59,7 +59,6 @@ const TEXT = {
     districtCount: (d: string, n: number) => `${d}（${n} か所）`,
     address: '住所：台北市',
     hours: '利用時間：',
-    spot: '場所（現地表記・中国語）：',
     navigate: 'Google マップでここまでの徒歩ルートを見る',
     nearby: '近くの他の喫煙所',
     fromHere: (district: string, walk: string) => `（${district}、ここから${walk}）`,
@@ -172,6 +171,19 @@ type Area = (typeof areas)[number];
 
 const districtOf = (a: Area, lang: Lang) => districtName(a.district, lang) || TEXT[lang].other;
 
+/** 位置說明：中文直接顯示；日文顯示譯文並附原文（現地表記），沒有譯文時只顯示原文並標註 */
+function spotLines(spot: string | null, lang: Lang): string {
+  if (!spot) return '';
+  if (lang === 'zh') return `        <p>${TEXT.zh.spot}${esc(spot)}</p>`;
+  const d = DICT[lang].detail;
+  const ja = spotText(spot, lang);
+  const orig = `<span lang="zh-Hant">${esc(spot)}</span>`;
+  return ja
+    ? `        <p>${d.spot}：${esc(ja)}</p>
+        <p>${d.spotOriginal}：${orig}</p>`
+    : `        <p>${d.spotUntranslated}：${orig}</p>`;
+}
+
 // ── 吸菸區頁 ────────────────────────────────────────────
 function areaPage(a: Area, lang: Lang): PageSpec {
   const tx = TEXT[lang];
@@ -189,7 +201,7 @@ function areaPage(a: Area, lang: Lang): PageSpec {
     `        <h1>${esc(label)}</h1>`,
     `        <p>${tx.address}${esc(districtName(a.district, lang))}${esc(a.address ?? '')}</p>`,
     hours ? `        <p>${tx.hours}${esc(hoursText(hours, lang))}</p>` : '',
-    spot ? `        <p>${tx.spot}<span lang="zh-Hant">${esc(spot)}</span></p>` : '',
+    spotLines(spot, lang),
     other ? `        <p lang="zh-Hant">${esc(other)}</p>` : '',
     `        <p><a href="${esc(navUrl)}">${tx.navigate}</a></p>`,
     `        <h2>${tx.nearby}</h2>`,

@@ -39,6 +39,8 @@ const zh = {
     voted: '已回報 ✓',
     hours: '開放時間',
     spot: '位置',
+    spotOriginal: '原文',
+    spotUntranslated: '位置',
   },
   badge: { official: '✓ 官方資料', user: '待驗證 · 使用者提供' },
   map: {
@@ -147,7 +149,9 @@ const ja: Dict = {
     voteTitle: 'この場所は正しいですか？',
     voted: '報告済み ✓',
     hours: '利用時間',
-    spot: '場所（現地表記・中国語）',
+    spot: '場所',
+    spotOriginal: '現地表記',
+    spotUntranslated: '場所（現地表記・中国語）',
   },
   badge: { official: '✓ 公式データ', user: '未確認 · ユーザー投稿' },
   map: {

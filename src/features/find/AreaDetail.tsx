@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { hoursText } from '../../i18n/areaText';
+import { hoursText, spotText } from '../../i18n/areaText';
 import { useLang, useT } from '../../i18n/context';
 import { formatWalk } from '../../lib/geo';
 import { splitNote } from '../../lib/seo';
@@ -19,6 +19,7 @@ export default function AreaDetail({ area, onClose }: Props) {
   const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${area.lat},${area.lng}&travelmode=walking`;
   // 日文版：官方資料的開放時間翻成日文，位置說明保留原文並標註；中文版照原樣顯示備註
   const note = lang === 'ja' ? splitNote(area) : null;
+  const spotTranslated = note ? spotText(note.spot, lang) : null;
 
   return (
     <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl border-t border-slate-200 bg-white p-4 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-80 sm:rounded-2xl sm:border">
@@ -50,11 +51,22 @@ export default function AreaDetail({ area, onClose }: Props) {
               {t.detail.hours}：{hoursText(note.hours, lang)}
             </p>
           )}
-          {note.spot && (
-            <p className="mt-1 text-sm text-slate-500">
-              {t.detail.spot}：<span lang="zh-Hant">{note.spot}</span>
-            </p>
-          )}
+          {note.spot &&
+            (spotTranslated ? (
+              <>
+                <p className="mt-1 text-sm text-slate-600">
+                  {t.detail.spot}：{spotTranslated}
+                </p>
+                {/* 原文：方便對照現場告示，或拿給當地人看 */}
+                <p className="text-xs text-slate-400">
+                  {t.detail.spotOriginal}：<span lang="zh-Hant">{note.spot}</span>
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-slate-500">
+                {t.detail.spotUntranslated}：<span lang="zh-Hant">{note.spot}</span>
+              </p>
+            ))}
           {note.other && (
             <p className="mt-1 text-sm text-slate-500" lang="zh-Hant">
               {note.other}

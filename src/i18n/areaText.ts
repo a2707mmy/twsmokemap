@@ -2,9 +2,10 @@
 // - 名稱、地址保留原文：與現場告示牌、Google 地圖一致，日本使用者也大多讀得懂漢字
 // - 行政區：轉成日文寫法（區→区 等）
 // - 開放時間：資料只有十幾種寫法，逐一翻譯；未收錄的寫法用規則轉換常見字詞
-// - 位置說明：保留原文，畫面上標註為現地表記（中國語）
+// - 位置說明：逐筆翻譯（src/i18n/spotJa.ts），畫面上同時附原文（現地表記）方便對照現場
 
 import type { Lang } from './lang';
+import { SPOT_JA } from './spotJa';
 
 const DISTRICT_JA: Record<string, string> = {
   萬華區: '万華区',
@@ -42,4 +43,12 @@ export function hoursText(hours: string | null | undefined, lang: Lang): string 
     .replace(/不開放/g, '利用不可')
     .replace(/(\d)\s*[-~～]\s*(\d)/g, '$1〜$2')
     .replace(/，/g, '、');
+}
+
+/** 位置說明的日文翻譯；沒有翻譯（資料更新後新增或改寫的說明）時回傳 null，畫面改顯示原文 */
+export function spotText(spot: string | null | undefined, lang: Lang): string | null {
+  const s = spot?.trim() ?? '';
+  if (!s) return null;
+  if (lang === 'zh') return s;
+  return SPOT_JA[s] ?? null;
 }
