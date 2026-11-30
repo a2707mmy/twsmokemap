@@ -9,6 +9,9 @@ export type GeoStatus = 'idle' | 'prompt' | 'locating' | 'granted' | 'denied' | 
  */
 export function useGeolocation() {
   const [center, setCenter] = useState<LatLng>(TAIPEI_CENTER);
+  // 真正定位成功取得的使用者位置；未定位 / 失敗時為 null（地圖不畫「你的位置」藍點，
+  // 避免把台北市中心 fallback 誤顯示成使用者所在處）
+  const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   const [status, setStatus] = useState<GeoStatus>('idle');
   const [message, setMessage] = useState<string | null>(null);
   // 每次成功定位都遞增；地圖以此為訊號「強制平移到使用者位置」，
@@ -20,13 +23,16 @@ export function useGeolocation() {
       setStatus('unavailable');
       setMessage('此裝置或瀏覽器不支援定位功能。');
       setCenter(TAIPEI_CENTER);
+      setUserLocation(null);
       return;
     }
     setStatus('locating');
     setMessage(null);
 
     const onSuccess = (pos: GeolocationPosition) => {
-      setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      setCenter(here);
+      setUserLocation(here);
       setStatus('granted');
       setMessage(null);
       setLocateTick((t) => t + 1);
@@ -47,6 +53,7 @@ export function useGeolocation() {
 
     const onFinalError = (err: GeolocationPositionError) => {
       setCenter(TAIPEI_CENTER);
+      setUserLocation(null);
       if (err.code === err.PERMISSION_DENIED) {
         setStatus('denied');
         setMessage('尚未允許位置權限，已改以台北市中心顯示。');
@@ -92,5 +99,5 @@ export function useGeolocation() {
     }
   }, [locate]);
 
-  return { center, status, message, locateTick, locate, autoLocate, setCenter };
+  return { center, userLocation, status, message, locateTick, locate, autoLocate, setCenter };
 }

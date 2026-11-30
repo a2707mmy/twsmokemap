@@ -13,7 +13,7 @@ function inBounds(a: SmokingArea, b: Bounds): boolean {
 }
 
 export default function FindView() {
-  const { center, status, message, locateTick, locate, autoLocate } = useGeolocation();
+  const { center, userLocation, status, message, locateTick, locate, autoLocate } = useGeolocation();
   const [guideOpen, setGuideOpen] = useState(false);
   const [allAreas, setAllAreas] = useState<SmokingArea[]>([]);
   const [bounds, setBounds] = useState<Bounds | null>(null);
@@ -84,6 +84,7 @@ export default function FindView() {
           onSelectArea={handleSelect}
           onBoundsChange={setBounds}
           recenterKey={locateTick}
+          userLocation={userLocation}
         />
 
         {/* 手機：定位狀態提示（不論底部清單是否展開都看得到） */}

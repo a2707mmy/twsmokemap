@@ -57,6 +57,8 @@ test.describe('台灣吸菸區地圖', () => {
     await expect(page.getByRole('button', { name: '開啟定位' })).toBeVisible();
     await page.getByRole('button', { name: '稍後' }).click();
     await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeHidden();
+    // 尚未定位：不可把台北市中心誤標成「你的位置」
+    await expect(page.getByTestId('user-location')).toHaveCount(0);
   });
 
   test('已授權定位時不顯示引導卡', async ({ page, context }) => {
@@ -65,6 +67,8 @@ test.describe('台灣吸菸區地圖', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '台灣吸菸區地圖' })).toBeVisible();
     await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeHidden();
+    // 定位成功：顯示「你的位置」藍點
+    await expect(page.getByTestId('user-location')).toBeVisible();
   });
 });
 
@@ -85,5 +89,7 @@ test.describe('iPhone 定位被拒', () => {
     await expect(dialog.getByText('iPhone / iPad（Safari）')).toBeVisible();
     await expect(dialog.getByText(/網站設定/)).toBeVisible();
     await expect(dialog.getByRole('button', { name: '再試一次' })).toBeVisible();
+    // 定位被拒：不顯示「你的位置」藍點
+    await expect(page.getByTestId('user-location')).toHaveCount(0);
   });
 });

@@ -14,7 +14,7 @@ import {
 } from '../../lib/types';
 
 export default function ReportView() {
-  const { center, status, locateTick, locate, autoLocate } = useGeolocation();
+  const { center, userLocation, status, locateTick, locate, autoLocate } = useGeolocation();
   const [guideOpen, setGuideOpen] = useState(false);
   const [point, setPoint] = useState<LatLng | null>(null);
   const [reports, setReports] = useState<SmellReport[]>([]);
@@ -111,6 +111,7 @@ export default function ReportView() {
           pickedPoint={point}
           onPick={(p) => setPoint(p)}
           recenterKey={locateTick}
+          userLocation={userLocation}
         />
         {guideOpen && (
           <LocationGuide status={status} onLocate={locate} onDismiss={() => setGuideOpen(false)} />

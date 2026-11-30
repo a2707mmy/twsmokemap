@@ -16,6 +16,8 @@ export interface MapViewProps {
   onBoundsChange?: (b: Bounds) => void;
   /** 每次成功定位遞增；變動時地圖強制平移＋拉近到 center */
   recenterKey?: number;
+  /** 真正定位到的使用者位置；null / 未提供時不顯示「你的位置」藍點 */
+  userLocation?: LatLng | null;
 }
 
 const AREA_COLORS = {
@@ -63,6 +65,7 @@ function GoogleMapView({
   onPick,
   onBoundsChange,
   recenterKey,
+  userLocation,
 }: MapViewProps) {
   return (
     <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
@@ -89,10 +92,15 @@ function GoogleMapView({
         }}
       >
         <MapController center={center} recenterKey={recenterKey} />
-        {/* 使用者位置 */}
-        <AdvancedMarker position={center} title="你的位置">
-          <div className="h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow" />
-        </AdvancedMarker>
+        {/* 使用者位置（僅在真正定位成功時顯示） */}
+        {userLocation && (
+          <AdvancedMarker position={userLocation} title="你的位置">
+            <div
+              data-testid="user-location"
+              className="h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow"
+            />
+          </AdvancedMarker>
+        )}
 
         {/* 煙味回報（紅點，半透明） */}
         {smellReports?.filter(hasValidCoords).map((r) => (
@@ -152,7 +160,9 @@ function SchematicMap({
   smellReports,
   pickedPoint,
   onPick,
+  userLocation,
 }: MapViewProps) {
+  const userXY = userLocation ? project(userLocation, center) : null;
   return (
     <div
       className="relative h-full w-full overflow-hidden bg-[linear-gradient(0deg,#e2e8f0_1px,transparent_1px),linear-gradient(90deg,#e2e8f0_1px,transparent_1px)] bg-[size:40px_40px] bg-slate-100"
@@ -183,12 +193,15 @@ function SchematicMap({
         );
       })}
 
-      {/* 使用者位置 */}
-      <span
-        className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-500 shadow"
-        style={{ left: '50%', top: '50%' }}
-        title="你的位置"
-      />
+      {/* 使用者位置（僅在真正定位成功時顯示） */}
+      {userXY && (
+        <span
+          data-testid="user-location"
+          className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-500 shadow"
+          style={{ left: `${userXY.x}%`, top: `${userXY.y}%` }}
+          title="你的位置"
+        />
+      )}
 
       {/* 吸菸區標記 */}
       {areas.filter(hasValidCoords).map((a) => {
