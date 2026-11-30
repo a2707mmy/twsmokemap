@@ -8,6 +8,7 @@ const zh = {
   siteName: '台灣吸菸區地圖',
   tagline: '找吸菸區 · 回報煙味 · 共建無菸城市',
   tabs: { find: '找吸菸區', report: '回報煙味', rules: '吸菸規則', contact: '聯繫開發者' },
+  menu: { button: '選單', primaryNav: '主要功能' },
   demo: {
     lead: '目前為 ',
     mode: '展示模式',
@@ -31,6 +32,7 @@ const zh = {
     sheetCount: (n: number) => `畫面內吸菸區 · ${n} 個`,
     emptyTitle: '這個範圍內找不到吸菸區。',
     emptyHint: '試著擴大搜尋半徑，或在地圖上換個區域。',
+    nearest: '最近的吸菸區',
   },
   detail: {
     close: '關閉',
@@ -118,6 +120,7 @@ const ja: Dict = {
   siteName: '台湾喫煙所マップ',
   tagline: '喫煙所さがし · 煙の報告 · 禁煙ルール',
   tabs: { find: '喫煙所を探す', report: '煙を報告', rules: '喫煙ルール', contact: 'お問い合わせ' },
+  menu: { button: 'メニュー', primaryNav: 'メイン機能' },
   demo: {
     lead: '現在は',
     mode: 'デモモード',
@@ -142,6 +145,7 @@ const ja: Dict = {
     sheetCount: (n: number) => `表示中の喫煙所 · ${n} か所`,
     emptyTitle: 'この範囲に喫煙所は見つかりませんでした。',
     emptyHint: '地図を動かして、別のエリアを探してみてください。',
+    nearest: '一番近い喫煙所',
   },
   detail: {
     close: '閉じる',

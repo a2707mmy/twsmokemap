@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { LangContext } from './i18n/context';
 import { DICT } from './i18n/dict';
 import { HTML_LANG, type Lang } from './i18n/lang';
@@ -10,9 +10,10 @@ import ReportView from './features/report/ReportView';
 import RulesView from './features/rules/RulesView';
 import ContactView from './features/contact/ContactView';
 
-const TABS: { key: Tab; icon: string }[] = [
-  { key: 'find', icon: '🚬' },
-  { key: 'report', icon: '💨' },
+/** 主要功能：常駐在頁首 */
+const PRIMARY: Tab[] = ['find', 'report'];
+/** 次要頁面：收在選單裡，需要的人再展開 */
+const SECONDARY: { key: Tab; icon: string }[] = [
   { key: 'rules', icon: '📋' },
   { key: 'contact', icon: '💬' },
 ];
@@ -23,8 +24,14 @@ function pathInLang(pathname: string, lang: Lang): string {
   return r.areaSlug ? areaPath(r.areaSlug, lang) : tabPath(r.tab, lang);
 }
 
+/** 一般左鍵點擊才攔截；按著修飾鍵或中鍵（另開分頁）交給瀏覽器 */
+const isPlainClick = (e: MouseEvent) =>
+  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
+
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.pathname));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const { tab, lang } = route;
   const t = DICT[lang];
   const otherLang: Lang = lang === 'zh' ? 'ja' : 'zh';
@@ -47,10 +54,28 @@ export default function App() {
       route.tab === 'find' ? HOME_META[route.lang].title : PAGE_META[route.lang][route.tab].title;
   }, [route]);
 
+  // 選單：點選單外面或按 Esc 關閉
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
   // 分頁是真正的連結（搜尋引擎可循連結找到各頁），點擊時改為前端切換、不重新載入
   const go = (e: MouseEvent<HTMLAnchorElement>, next: Tab) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // 保留「另開分頁」
+    if (!isPlainClick(e)) return;
     e.preventDefault();
+    setMenuOpen(false);
     if (next === tab) return;
     window.history.pushState(null, '', tabPath(next, lang));
     setRoute({ lang, tab: next, areaSlug: null });
@@ -59,54 +84,99 @@ export default function App() {
   // 切換語言：整頁載入另一語言的同一頁（Google 地圖的語言只能在載入時決定）。
   // 選取吸菸區時網址會被 FindView 即時改寫，所以點擊當下再依實際網址計算。
   const switchLang = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (!isPlainClick(e)) return;
     e.preventDefault();
     window.location.href = pathInLang(window.location.pathname, otherLang);
   };
 
+  const inMenu = tab === 'rules' || tab === 'contact';
+
   return (
     <LangContext.Provider value={lang}>
       <div className="flex h-full flex-col">
-        {/* 頂部標題列 */}
-        <header className="z-20 flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
+        {/* 頂部標題列：主要功能常駐，其餘收進選單（手機不再有底部導覽列，地圖空間更大） */}
+        <header className="relative z-50 flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 shadow-sm sm:px-4 sm:py-3">
           <span className="text-2xl" aria-hidden>
             🚬
           </span>
-          <div className="leading-tight">
+          {/* 手機只留圖示以騰出空間；站名仍保留給螢幕閱讀器（選單內也會顯示） */}
+          <div className="sr-only leading-tight sm:not-sr-only">
             <h1 className="text-base font-bold text-slate-900">{t.siteName}</h1>
             <p className="text-xs text-slate-500">{t.tagline}</p>
           </div>
 
-          {/* 桌機：右側分頁 */}
-          <nav className="ml-auto hidden gap-1 sm:flex">
-            {TABS.map(({ key, icon }) => (
+          <nav
+            aria-label={t.menu.primaryNav}
+            className="mx-auto flex rounded-full bg-slate-100 p-1 sm:mx-0 sm:ml-auto"
+          >
+            {PRIMARY.map((key) => (
               <a
                 key={key}
                 href={tabPath(key, lang)}
                 onClick={(e) => go(e, key)}
                 aria-current={tab === key ? 'page' : undefined}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  tab === key ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100'
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition sm:px-4 ${
+                  tab === key
+                    ? 'bg-white text-brand-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span className="mr-1" aria-hidden>
-                  {icon}
-                </span>
                 {t.tabs[key]}
               </a>
             ))}
           </nav>
 
-          {/* 語言切換（手機、桌機皆顯示） */}
-          <a
-            href={route.areaSlug ? areaPath(route.areaSlug, otherLang) : tabPath(tab, otherLang)}
-            onClick={switchLang}
-            hrefLang={HTML_LANG[otherLang]}
-            lang={HTML_LANG[otherLang]}
-            className="ml-auto shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:ml-2"
-          >
-            {DICT[otherLang].langName}
-          </a>
+          {/* 選單：吸菸規則、聯繫開發者、語言切換 */}
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={t.menu.button}
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-lg hover:bg-slate-100 ${
+                inMenu ? 'bg-brand-50 text-brand-700' : 'text-slate-600'
+              }`}
+            >
+              <span aria-hidden>☰</span>
+            </button>
+            {/* 選單內容一律輸出在頁面上（關閉時隱藏），搜尋引擎仍能循連結找到各頁 */}
+            <div
+              id="site-menu"
+              className={`absolute right-0 top-11 w-56 overflow-hidden rounded-2xl bg-white py-1 text-sm shadow-xl ring-1 ring-slate-200 ${
+                menuOpen ? '' : 'hidden'
+              }`}
+            >
+              <div className="border-b border-slate-100 px-4 py-2 sm:hidden">
+                <p className="font-bold text-slate-900">{t.siteName}</p>
+                <p className="text-xs text-slate-500">{t.tagline}</p>
+              </div>
+              {SECONDARY.map(({ key, icon }) => (
+                <a
+                  key={key}
+                  href={tabPath(key, lang)}
+                  onClick={(e) => go(e, key)}
+                  aria-current={tab === key ? 'page' : undefined}
+                  className={`flex items-center gap-2 px-4 py-2.5 hover:bg-slate-50 ${
+                    tab === key ? 'font-semibold text-brand-700' : 'text-slate-700'
+                  }`}
+                >
+                  <span aria-hidden>{icon}</span>
+                  {t.tabs[key]}
+                </a>
+              ))}
+              <a
+                href={route.areaSlug ? areaPath(route.areaSlug, otherLang) : tabPath(tab, otherLang)}
+                onClick={switchLang}
+                hrefLang={HTML_LANG[otherLang]}
+                lang={HTML_LANG[otherLang]}
+                className="flex items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-slate-700 hover:bg-slate-50"
+              >
+                <span aria-hidden>🌐</span>
+                {DICT[otherLang].langName}
+              </a>
+            </div>
+          </div>
         </header>
 
         {/* 設定提示橫幅（金鑰未設定時） */}
@@ -119,33 +189,13 @@ export default function App() {
           </div>
         )}
 
-        {/* 內容區 */}
-        <main className="relative flex-1 overflow-hidden">
+        {/* 內容區（pb-safe：手機沒有底部導覽列了，避開 iPhone 底部的 Home 條） */}
+        <main className="relative flex-1 overflow-hidden pb-safe">
           {tab === 'find' && <FindView focusSlug={route.areaSlug} />}
           {tab === 'report' && <ReportView />}
           {tab === 'rules' && <RulesView />}
           {tab === 'contact' && <ContactView />}
         </main>
-
-        {/* 手機：底部導覽 */}
-        <nav className="z-20 grid grid-cols-4 border-t border-slate-200 bg-white pb-safe sm:hidden">
-          {TABS.map(({ key, icon }) => (
-            <a
-              key={key}
-              href={tabPath(key, lang)}
-              onClick={(e) => go(e, key)}
-              aria-current={tab === key ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium transition ${
-                tab === key ? 'text-brand-700' : 'text-slate-500'
-              }`}
-            >
-              <span className="text-xl" aria-hidden>
-                {icon}
-              </span>
-              {t.tabs[key]}
-            </a>
-          ))}
-        </nav>
       </div>
     </LangContext.Provider>
   );

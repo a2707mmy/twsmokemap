@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MapView from '../../components/MapView';
 import LocationGuide from '../../components/LocationGuide';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useLang, useT } from '../../i18n/context';
 import type { Dict } from '../../i18n/dict';
 import { fetchAllAreas } from '../../lib/data';
-import { distanceMeters } from '../../lib/geo';
+import { distanceMeters, formatWalk } from '../../lib/geo';
 import { areaPath, replacePath, tabPath } from '../../lib/routes';
 import { areaMeta, HOME_META } from '../../lib/seo';
 import { areaSlug } from '../../lib/slug';
@@ -95,22 +95,48 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
     }
   }, [selectedId, allAreas, lang]);
 
-  // 顯示：目前地圖視野內的吸菸點（視野未知前先全部顯示）。
-  // 步行時間一律從「使用者位置」計算（資料庫回傳的距離是從地圖中心算的，
+  // 步行距離一律從「使用者位置」計算（資料庫回傳的距離是從地圖中心算的，
   // 地圖移到某個吸菸區時就不是使用者的步行距離）；尚未定位則不顯示步行時間。
-  const visible = useMemo(() => {
-    const inView = allAreas.filter((a) => !bounds || inBounds(a, bounds));
-    if (!userLocation) return inView.map((a) => ({ ...a, distance_m: undefined }));
-    return inView
-      .map((a) => ({ ...a, distance_m: distanceMeters(userLocation, a) }))
-      .sort((x, y) => x.distance_m - y.distance_m);
-  }, [allAreas, bounds, userLocation]);
+  const withDistance = useMemo(
+    () =>
+      allAreas.map((a) => ({
+        ...a,
+        distance_m: userLocation ? distanceMeters(userLocation, a) : undefined,
+      })),
+    [allAreas, userLocation],
+  );
 
-  const selected = visible.find((a) => a.id === selectedId) ?? null;
+  // 顯示：目前地圖視野內的吸菸點（視野未知前先全部顯示），已定位時依距離排序
+  const visible = useMemo(() => {
+    const inView = withDistance.filter((a) => !bounds || inBounds(a, bounds));
+    return userLocation
+      ? inView.sort((x, y) => (x.distance_m ?? 0) - (y.distance_m ?? 0))
+      : inView;
+  }, [withDistance, bounds, userLocation]);
+
+  // 最近的吸菸區（全部資料中，不限目前地圖視野）
+  const nearest = useMemo(() => {
+    if (!userLocation) return null;
+    let best: (typeof withDistance)[number] | null = null;
+    for (const a of withDistance) {
+      if (best === null || (a.distance_m ?? Infinity) < (best.distance_m ?? Infinity)) best = a;
+    }
+    return best;
+  }, [withDistance, userLocation]);
+
+  // 從全部資料找（不限視野）：選了視野外的地點，地圖平移完成前詳情卡也能先出現
+  const selected = withDistance.find((a) => a.id === selectedId) ?? null;
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
     setSheetOpen(false);
+  };
+
+  /** 選取並把地圖移到該地點（用於「最近的吸菸區」，它可能在目前視野外） */
+  const focusArea = (a: SmokingArea) => {
+    handleSelect(a.id);
+    setCenter({ lat: a.lat, lng: a.lng });
+    setFocusTick((n) => n + 1);
   };
 
   const panelProps = {
@@ -125,11 +151,15 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
     t,
   };
 
+  const nearestCard = nearest && (
+    <NearestCard area={nearest} label={t.find.nearest} onClick={() => focusArea(nearest)} />
+  );
+
   return (
     <div className="relative flex h-full">
       {/* 桌機：左側欄 */}
       <aside className="hidden border-r border-slate-200 sm:flex sm:w-96 sm:flex-col">
-        <AreaPanel {...panelProps} />
+        <AreaPanel {...panelProps} top={nearestCard && <div className="p-3 pb-0">{nearestCard}</div>} />
       </aside>
 
       {/* 地圖（手機填滿、桌機佔右側） */}
@@ -173,6 +203,8 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
         {/* 手機：底部可展開清單（選到地點顯示詳情時隱藏） */}
         {!selected && (
           <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl sm:hidden">
+            {/* 一打開就看到最近的吸菸區（已定位時） */}
+            {nearestCard && <div className="px-3 pt-3">{nearestCard}</div>}
             <button
               onClick={() => setSheetOpen((v) => !v)}
               className="flex w-full flex-col items-center gap-1 px-4 pt-2 pb-1"
@@ -215,6 +247,8 @@ interface AreaPanelProps {
   loading: boolean;
   hideCount?: boolean;
   t: Dict;
+  /** 控制列下方的額外內容（桌機：最近的吸菸區） */
+  top?: ReactNode;
 }
 
 function AreaPanel(p: AreaPanelProps) {
@@ -230,6 +264,7 @@ function AreaPanel(p: AreaPanelProps) {
         </button>
         <span className="ml-auto text-xs text-slate-400">{p.t.find.moveHint}</span>
       </div>
+      {p.top}
 
       {(p.status === 'denied' || p.status === 'unavailable') && p.message && (
         <p className="bg-amber-50 px-3 py-2 text-xs text-amber-700">{p.message}</p>
@@ -248,5 +283,39 @@ function AreaPanel(p: AreaPanelProps) {
         />
       </div>
     </>
+  );
+}
+
+// ── 最近的吸菸區（一打開就看到，點一下看詳情、導航） ──────────────
+function NearestCard({
+  area,
+  label,
+  onClick,
+}: {
+  area: SmokingArea;
+  label: string;
+  onClick: () => void;
+}) {
+  const lang = useLang();
+  const walk = typeof area.distance_m === 'number' ? formatWalk(area.distance_m, lang) : '';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid="nearest-area"
+      className="flex w-full items-center gap-3 rounded-xl bg-brand-50 px-3 py-2.5 text-left ring-1 ring-brand-100 transition hover:bg-brand-100"
+    >
+      <span className="text-xl" aria-hidden>
+        📍
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-medium text-brand-700">{label}</span>
+        <span className="block truncate font-semibold text-slate-900">{area.name}</span>
+      </span>
+      {walk && <span className="shrink-0 text-sm font-semibold text-brand-700">{walk}</span>}
+      <span className="text-slate-400" aria-hidden>
+        ›
+      </span>
+    </button>
   );
 }

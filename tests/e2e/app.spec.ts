@@ -28,6 +28,7 @@ test.describe('台灣吸菸區地圖', () => {
 
   test('可切換到吸菸規則並看到法規重點', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: '選單' }).click();
     await page.getByRole('link', { name: '吸菸規則' }).click();
     await expect(page.getByRole('heading', { name: '吸菸規則小百科' })).toBeVisible();
     await expect(page.getByText('哪裡禁菸？')).toBeVisible();
@@ -45,6 +46,7 @@ test.describe('台灣吸菸區地圖', () => {
 
   test('聯繫開發者可送出訊息', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: '選單' }).click();
     await page.getByRole('link', { name: '聯繫開發者' }).click();
     await expect(page.getByRole('heading', { name: '聯繫開發者' })).toBeVisible();
     await page.getByLabel('你想說的話').fill('這是一則測試建議');
@@ -142,13 +144,14 @@ test.describe('日文版', () => {
     await page.goto('/ja');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
     await expect(page.getByRole('heading', { name: '台湾喫煙所マップ' })).toBeVisible();
-    await expect(page.getByRole('link', { name: '喫煙ルール' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '喫煙所を探す' })).toBeVisible();
     await expect(page.getByRole('dialog', { name: '位置情報の説明' })).toBeVisible();
     await expect(page.getByRole('button', { name: '位置情報をオンにする' })).toBeVisible();
   });
 
   test('日文分頁切換維持 /ja 前綴', async ({ page }) => {
     await page.goto('/ja');
+    await page.getByRole('button', { name: 'メニュー' }).click();
     await page.getByRole('link', { name: '喫煙ルール' }).click();
     await expect(page).toHaveURL(/\/ja\/rules$/);
     await expect(page.getByRole('heading', { name: '台湾の喫煙ルール' })).toBeVisible();
@@ -167,9 +170,11 @@ test.describe('日文版', () => {
 
   test('語言切換連到另一語言的同一頁', async ({ page }) => {
     await page.goto('/rules');
+    await page.getByRole('button', { name: '選單' }).click();
     await page.getByRole('link', { name: '日本語' }).click();
     await expect(page).toHaveURL(/\/ja\/rules$/);
     await expect(page.getByRole('heading', { name: '台湾の喫煙ルール' })).toBeVisible();
+    await page.getByRole('button', { name: 'メニュー' }).click();
     await page.getByRole('link', { name: '中文' }).click();
     await expect(page).toHaveURL(/\/rules$/);
     await expect(page.getByRole('heading', { name: '吸菸規則小百科' })).toBeVisible();
@@ -179,6 +184,7 @@ test.describe('日文版', () => {
     const name = '市民廣場旁吸菸區';
     await page.goto(`/area/${areaSlug(name)}`);
     await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+    await page.getByRole('button', { name: '選單' }).click();
     await page.getByRole('link', { name: '日本語' }).click();
     await expect(page).toHaveURL(new RegExp(`/ja/area/${areaSlug(name)}$`));
     await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
@@ -254,5 +260,66 @@ test.describe('我的位置全站共用', () => {
     const map = await page.getByTestId('user-location').evaluate((el) => (el as HTMLElement).style.cssText);
     expect(map).toContain('left: 50%');
     expect(map).toContain('top: 50%');
+  });
+});
+
+test.describe('導覽選單', () => {
+  test('主要功能常駐、規則與聯繫收在選單，Esc 可關閉', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: '找吸菸區' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '回報煙味' })).toBeVisible();
+    // 選單關閉時看不到次要頁面
+    await expect(page.getByRole('link', { name: '吸菸規則' })).toBeHidden();
+    await page.getByRole('button', { name: '選單' }).click();
+    await expect(page.getByRole('link', { name: '吸菸規則' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '聯繫開發者' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '日本語' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('link', { name: '吸菸規則' })).toBeHidden();
+  });
+
+  test('選單關閉時，規則頁連結仍在頁面上（搜尋引擎可找到）', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('a[href="/rules"]')).toHaveCount(1);
+    await expect(page.locator('a[href="/contact"]')).toHaveCount(1);
+  });
+
+  test('手機版沒有底部導覽列', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', '只檢查手機版');
+    await page.goto('/');
+    // 主要功能在頁首，頁面上只有一組「找吸菸區」連結
+    await expect(page.getByRole('link', { name: '找吸菸區' })).toHaveCount(1);
+  });
+});
+
+test.describe('最近的吸菸區', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.permissions.query = (async () => ({ state: 'granted' })) as never;
+      navigator.geolocation.getCurrentPosition = (ok) =>
+        ok({ coords: { latitude: 25.0478, longitude: 121.5173, accuracy: 20 }, timestamp: Date.now() } as GeolocationPosition);
+    });
+  });
+
+  test('定位後顯示最近的吸菸區與步行時間，點了顯示詳情', async ({ page }) => {
+    await page.goto('/');
+    const card = page.getByTestId('nearest-area').filter({ visible: true });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('最近的吸菸區');
+    await expect(card).toContainText(/步行/);
+    // 範例資料中，台北車站東三門外吸菸區就在定位點上
+    await expect(card).toContainText('台北車站東三門外吸菸區');
+    await card.click();
+    await expect(page.getByRole('heading', { name: '台北車站東三門外吸菸區', level: 3 })).toBeVisible();
+    await expect(page.getByRole('link', { name: '以 Google Maps 導航' })).toBeVisible();
+  });
+
+  test('未定位時不顯示', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.permissions.query = (async () => ({ state: 'prompt' })) as never;
+    });
+    await page.goto('/');
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeVisible();
+    await expect(page.getByTestId('nearest-area')).toHaveCount(0);
   });
 });
