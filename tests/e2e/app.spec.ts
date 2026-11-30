@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { areaSlug } from '../../src/lib/slug';
 
 test.describe('台灣吸菸區地圖', () => {
   test('首頁載入並顯示找吸菸區', async ({ page }) => {
@@ -10,7 +11,7 @@ test.describe('台灣吸菸區地圖', () => {
 
   test('可切換到回報煙味並看到表單', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '回報煙味' }).click();
+    await page.getByRole('link', { name: '回報煙味' }).click();
     await expect(page.getByRole('heading', { name: '回報你聞到的煙味' })).toBeVisible();
     await expect(page.getByText('我看到有人在抽菸')).toBeVisible();
     await expect(page.getByText('我聞到濃烈煙味')).toBeVisible();
@@ -19,7 +20,7 @@ test.describe('台灣吸菸區地圖', () => {
 
   test('完成一次煙味回報流程', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '回報煙味' }).click();
+    await page.getByRole('link', { name: '回報煙味' }).click();
     await page.getByText('我看到有人在抽菸').click();
     await page.getByRole('button', { name: '送出回報' }).click();
     await expect(page.getByRole('heading', { name: '感謝你的回報！' })).toBeVisible();
@@ -27,7 +28,7 @@ test.describe('台灣吸菸區地圖', () => {
 
   test('可切換到吸菸規則並看到法規重點', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '吸菸規則' }).click();
+    await page.getByRole('link', { name: '吸菸規則' }).click();
     await expect(page.getByRole('heading', { name: '吸菸規則小百科' })).toBeVisible();
     await expect(page.getByText('哪裡禁菸？')).toBeVisible();
   });
@@ -44,11 +45,53 @@ test.describe('台灣吸菸區地圖', () => {
 
   test('聯繫開發者可送出訊息', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '聯繫開發者' }).click();
+    await page.getByRole('link', { name: '聯繫開發者' }).click();
     await expect(page.getByRole('heading', { name: '聯繫開發者' })).toBeVisible();
     await page.getByLabel('你想說的話').fill('這是一則測試建議');
     await page.getByRole('button', { name: '送出訊息' }).click();
     await expect(page.getByRole('heading', { name: '感謝你的訊息！' })).toBeVisible();
+  });
+
+  test('各分頁有自己的網址，可直接開啟、也支援上一頁', async ({ page }) => {
+    await page.goto('/rules');
+    await expect(page.getByRole('heading', { name: '吸菸規則小百科' })).toBeVisible();
+    await expect(page).toHaveTitle(/吸菸規則/);
+
+    await page.getByRole('link', { name: '回報煙味' }).click();
+    await expect(page).toHaveURL(/\/report$/);
+    await expect(page.getByRole('heading', { name: '回報你聞到的煙味' })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/rules$/);
+    await expect(page.getByRole('heading', { name: '吸菸規則小百科' })).toBeVisible();
+  });
+
+  test('吸菸區網址直接顯示該地點，且不跳出定位引導', async ({ page }) => {
+    const name = '市民廣場旁吸菸區';
+    await page.goto(`/area/${areaSlug(name)}`);
+    await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+    await expect(page.getByRole('link', { name: '以 Google Maps 導航' })).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(name));
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeHidden();
+    // 尚未定位：不顯示從預設中心算出的「步行時間」
+    await expect(page.getByText(/步行/)).toHaveCount(0);
+  });
+
+  test('點選吸菸區後網址變成該地點，關閉後回首頁網址', async ({ page }) => {
+    const name = '市民廣場旁吸菸區';
+    await page.goto('/');
+    await page.getByRole('button', { name: '稍後' }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/area/${areaSlug(name)}$`));
+    await expect(page).toHaveTitle(new RegExp(name));
+    await page.getByRole('button', { name: '關閉' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('不存在的吸菸區網址回到首頁', async ({ page }) => {
+    await page.goto('/area/zzzzzzz');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeVisible();
   });
 
   test('未授權定位時顯示引導卡', async ({ page }) => {

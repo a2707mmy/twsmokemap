@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b7575" />
-    <meta
-      name="description"
-      content="台灣吸菸區地圖：找到你附近的合法吸菸區、回報常聞到煙味的地點，並了解菸害防制規則。一起打造無菸友善城市。"
-    />
-    <meta
-      name="keywords"
-      content="吸菸區,台北吸菸區,合法吸菸區,吸菸區地圖,菸害防制,無菸城市,二手菸,禁菸場所,煙味回報"
-    />
+    <!--
+      標題、描述、canonical、og/twitter、JSON-LD 與 #root 內的靜態內容，
+      建置時會由 scripts/prerender.ts 依各頁（首頁、/rules、/area/<代碼>…）改寫，
+      文字的單一來源是 src/lib/seo.ts。下列標籤請維持「單行」，替換才找得到。
+    -->
+    <title>台灣吸菸區地圖｜找附近吸菸區・吸煙區（台北）</title>
+    <meta name="description" content="找附近的吸菸區（吸煙區）：台北市 200 多處政府指定吸菸區地圖，顯示開放時間、步行時間，一鍵 Google Maps 導航。也能回報煙味、查詢菸害防制規則。" />
+    <meta name="keywords" content="吸菸區,吸煙區,附近吸菸區,附近吸煙區,台北吸菸區,台北吸煙區,吸菸區地圖,合法吸菸區,菸害防制,禁菸場所,二手菸,煙味回報" />
     <meta name="robots" content="index, follow" />
     <meta name="author" content="TWsmokemap" />
     <!-- Google Search Console 擁有權驗證 -->
@@ -22,11 +22,8 @@
     <!-- Open Graph（FB / LINE / Threads 分享預覽） -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="台灣吸菸區地圖" />
-    <meta property="og:title" content="台灣吸菸區地圖 — 找吸菸區、回報煙味" />
-    <meta
-      property="og:description"
-      content="找到你附近的合法吸菸區、回報常聞到煙味的地點，並了解菸害防制規則。一起打造無菸友善城市。"
-    />
+    <meta property="og:title" content="台灣吸菸區地圖｜找附近吸菸區・吸煙區（台北）" />
+    <meta property="og:description" content="找附近的吸菸區（吸煙區）：台北市 200 多處政府指定吸菸區地圖，顯示開放時間、步行時間，一鍵 Google Maps 導航。也能回報煙味、查詢菸害防制規則。" />
     <meta property="og:url" content="https://twsmokemap.vercel.app/" />
     <meta property="og:image" content="https://twsmokemap.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -35,11 +32,8 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="台灣吸菸區地圖 — 找吸菸區、回報煙味" />
-    <meta
-      name="twitter:description"
-      content="找到你附近的合法吸菸區、回報常聞到煙味的地點，並了解菸害防制規則。"
-    />
+    <meta name="twitter:title" content="台灣吸菸區地圖｜找附近吸菸區・吸煙區（台北）" />
+    <meta name="twitter:description" content="找附近的吸菸區（吸煙區）：台北市 200 多處政府指定吸菸區地圖，顯示開放時間、步行時間，一鍵 Google Maps 導航。也能回報煙味、查詢菸害防制規則。" />
     <meta name="twitter:image" content="https://twsmokemap.vercel.app/og-image.png" />
 
     <!-- JSON-LD 結構化資料 -->
@@ -50,7 +44,7 @@
         "name": "台灣吸菸區地圖",
         "alternateName": "TWsmokemap",
         "url": "https://twsmokemap.vercel.app/",
-        "description": "找到你附近的合法吸菸區、回報常聞到煙味的地點，並了解菸害防制規則。",
+        "description": "找附近的吸菸區（吸煙區）：台北市 200 多處政府指定吸菸區地圖，顯示開放時間、步行時間，一鍵 Google Maps 導航。也能回報煙味、查詢菸害防制規則。",
         "applicationCategory": "HealthApplication",
         "operatingSystem": "Web",
         "inLanguage": "zh-Hant-TW",
@@ -64,23 +58,24 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <title>台灣吸菸區地圖 TWsmokemap</title>
   </head>
   <body>
     <div id="root">
       <!-- 提供爬蟲與無 JS 環境可讀的靜態內容；JS 載入後會被取代 -->
+      <!--seo:body-->
       <noscript>
         <h1>台灣吸菸區地圖</h1>
         <p>
           一個協助推動「無菸城市」的公益網站，提供三大功能：
         </p>
         <ul>
-          <li><strong>找吸菸區</strong>：找到你附近的合法／實際吸菸區（地圖與清單）。</li>
+          <li><strong>找吸菸區</strong>：找到你附近的合法／實際吸菸區（吸煙區），地圖與清單。</li>
           <li><strong>回報煙味</strong>：非吸菸者可標記常聞到煙味的地點，形成熱區。</li>
           <li><strong>吸菸規則</strong>：依《菸害防制法》整理的禁菸場所、室外吸菸區規定與罰則。</li>
         </ul>
         <p>本網站需啟用 JavaScript 以使用互動地圖。資料來源：臺北市指定吸菸區（政府資料開放平臺）。</p>
       </noscript>
+      <!--/seo:body-->
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

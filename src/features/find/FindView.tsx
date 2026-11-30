@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import MapView from '../../components/MapView';
 import LocationGuide from '../../components/LocationGuide';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { fetchAllAreas } from '../../lib/data';
+import { areaPath, replacePath } from '../../lib/routes';
+import { areaMeta, HOME_META } from '../../lib/seo';
+import { areaSlug } from '../../lib/slug';
 import type { Bounds, SmokingArea } from '../../lib/types';
 import AreaList from './AreaList';
 import AreaDetail from './AreaDetail';
@@ -12,16 +15,29 @@ function inBounds(a: SmokingArea, b: Bounds): boolean {
   return a.lat <= b.north && a.lat >= b.south && a.lng <= b.east && a.lng >= b.west;
 }
 
-export default function FindView() {
-  const { center, userLocation, status, message, locateTick, locate, autoLocate } = useGeolocation();
+interface FindViewProps {
+  /** 從 /area/<代碼> 進來時指定要顯示的吸菸區 */
+  focusSlug?: string | null;
+}
+
+export default function FindView({ focusSlug = null }: FindViewProps) {
+  const { center, userLocation, status, message, locateTick, locate, autoLocate, setCenter } =
+    useGeolocation();
   const [guideOpen, setGuideOpen] = useState(false);
   const [allAreas, setAllAreas] = useState<SmokingArea[]>([]);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false); // 手機底部清單是否展開
+  // 網址指定的吸菸區：資料載入後套用一次（套用前為代碼，之後為 null）
+  const pendingFocus = useRef<string | null>(focusSlug);
+  // 套用指定地點時遞增，讓地圖平移過去（與定位成功的平移共用同一機制）
+  const [focusTick, setFocusTick] = useState(0);
 
+  // 一般進站：自動定位。從吸菸區網址進來：先顯示該地點、不自動定位，
+  // 避免地圖被拉回使用者位置、或定位引導卡蓋住地點資訊（使用者仍可按 📍 定位）
   useEffect(() => {
+    if (pendingFocus.current) return;
     autoLocate();
   }, [autoLocate]);
 
@@ -44,10 +60,44 @@ export default function FindView() {
     };
   }, [center]);
 
-  // 顯示：目前地圖視野內的吸菸點（視野未知前先全部顯示）
+  // 套用網址指定的吸菸區：選取它並把地圖移過去。
+  // 找不到（名稱已變更、或資料載入失敗得到空清單）就回首頁網址並照常定位，不讓指定狀態卡住。
+  useEffect(() => {
+    const slug = pendingFocus.current;
+    if (!slug || loading) return;
+    pendingFocus.current = null;
+    const target = allAreas.find((a) => areaSlug(a.name) === slug);
+    if (!target) {
+      replacePath('/');
+      autoLocate();
+      return;
+    }
+    setSelectedId(target.id);
+    setCenter({ lat: target.lat, lng: target.lng });
+    setFocusTick((t) => t + 1);
+  }, [allAreas, loading, autoLocate, setCenter]);
+
+  // 選取的吸菸區反映在網址與分頁標題：方便分享，搜尋引擎渲染時也拿到對應的標題
+  useEffect(() => {
+    if (pendingFocus.current) return; // 指定地點尚未套用前，不覆寫網址
+    const area = selectedId ? allAreas.find((a) => a.id === selectedId) : null;
+    if (area) {
+      replacePath(areaPath(areaSlug(area.name)));
+      document.title = areaMeta(area).title;
+    } else if (!selectedId) {
+      replacePath('/');
+      document.title = HOME_META.title;
+    }
+  }, [selectedId, allAreas]);
+
+  // 顯示：目前地圖視野內的吸菸點（視野未知前先全部顯示）。
+  // 尚未取得使用者位置時，距離是從地圖預設中心算的，不能當成「步行時間」顯示。
   const visible = useMemo(
-    () => allAreas.filter((a) => !bounds || inBounds(a, bounds)),
-    [allAreas, bounds],
+    () =>
+      allAreas
+        .filter((a) => !bounds || inBounds(a, bounds))
+        .map((a) => (userLocation ? a : { ...a, distance_m: undefined })),
+    [allAreas, bounds, userLocation],
   );
 
   const selected = visible.find((a) => a.id === selectedId) ?? null;
@@ -83,7 +133,7 @@ export default function FindView() {
           selectedId={selectedId}
           onSelectArea={handleSelect}
           onBoundsChange={setBounds}
-          recenterKey={locateTick}
+          recenterKey={locateTick + focusTick}
           userLocation={userLocation}
         />
 

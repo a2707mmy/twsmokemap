@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { HAS_GOOGLE_MAPS, HAS_SUPABASE } from './lib/config';
+import { parseRoute, TAB_PATHS, type Route, type Tab } from './lib/routes';
+import { HOME_META, PAGE_META } from './lib/seo';
 import FindView from './features/find/FindView';
 import ReportView from './features/report/ReportView';
 import RulesView from './features/rules/RulesView';
 import ContactView from './features/contact/ContactView';
-
-type Tab = 'find' | 'report' | 'rules' | 'contact';
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'find', label: '找吸菸區', icon: '🚬' },
@@ -15,7 +15,30 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('find');
+  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.pathname));
+  const { tab } = route;
+
+  // 瀏覽器上一頁 / 下一頁
+  useEffect(() => {
+    const onPop = () => setRoute(parseRoute(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // 分頁標題（吸菸區頁的標題由 FindView 依選取的地點設定）
+  useEffect(() => {
+    if (route.areaSlug) return;
+    document.title = route.tab === 'find' ? HOME_META.title : PAGE_META[route.tab].title;
+  }, [route]);
+
+  // 分頁是真正的連結（搜尋引擎可循連結找到各頁），點擊時改為前端切換、不重新載入
+  const go = (e: MouseEvent<HTMLAnchorElement>, t: Tab) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // 保留「另開分頁」
+    e.preventDefault();
+    if (t === tab) return;
+    window.history.pushState(null, '', TAB_PATHS[t]);
+    setRoute({ tab: t, areaSlug: null });
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -32,9 +55,11 @@ export default function App() {
         {/* 桌機：右側分頁 */}
         <nav className="ml-auto hidden gap-1 sm:flex">
           {TABS.map((t) => (
-            <button
+            <a
               key={t.key}
-              onClick={() => setTab(t.key)}
+              href={TAB_PATHS[t.key]}
+              onClick={(e) => go(e, t.key)}
+              aria-current={tab === t.key ? 'page' : undefined}
               className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
                 tab === t.key
                   ? 'bg-brand-50 text-brand-700'
@@ -45,7 +70,7 @@ export default function App() {
                 {t.icon}
               </span>
               {t.label}
-            </button>
+            </a>
           ))}
         </nav>
       </header>
@@ -62,7 +87,7 @@ export default function App() {
 
       {/* 內容區 */}
       <main className="relative flex-1 overflow-hidden">
-        {tab === 'find' && <FindView />}
+        {tab === 'find' && <FindView focusSlug={route.areaSlug} />}
         {tab === 'report' && <ReportView />}
         {tab === 'rules' && <RulesView />}
         {tab === 'contact' && <ContactView />}
@@ -71,9 +96,11 @@ export default function App() {
       {/* 手機：底部導覽 */}
       <nav className="z-20 grid grid-cols-4 border-t border-slate-200 bg-white pb-safe sm:hidden">
         {TABS.map((t) => (
-          <button
+          <a
             key={t.key}
-            onClick={() => setTab(t.key)}
+            href={TAB_PATHS[t.key]}
+            onClick={(e) => go(e, t.key)}
+            aria-current={tab === t.key ? 'page' : undefined}
             className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium transition ${
               tab === t.key ? 'text-brand-700' : 'text-slate-500'
             }`}
@@ -82,7 +109,7 @@ export default function App() {
               {t.icon}
             </span>
             {t.label}
-          </button>
+          </a>
         ))}
       </nav>
     </div>
