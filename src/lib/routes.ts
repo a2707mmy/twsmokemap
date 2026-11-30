@@ -4,13 +4,15 @@
 
 import { LANG_PREFIX, type Lang } from '../i18n/lang';
 
-export type Tab = 'find' | 'report' | 'rules' | 'contact';
+export type Tab = 'find' | 'report' | 'rules' | 'contact' | 'stations';
 
 export interface Route {
   lang: Lang;
   tab: Tab;
   /** /area/<代碼> 指定的吸菸區（見 lib/slug.ts） */
   areaSlug: string | null;
+  /** /station/<代碼> 指定的捷運站（tab 為 stations；null 表示車站總覽） */
+  stationSlug: string | null;
 }
 
 /** 不含語言前綴的分頁路徑 */
@@ -19,6 +21,7 @@ export const TAB_PATHS: Record<Tab, string> = {
   report: '/report',
   rules: '/rules',
   contact: '/contact',
+  stations: '/stations',
 };
 
 /** 加上語言前綴：('/', 'ja') → '/ja'、('/rules', 'ja') → '/ja/rules' */
@@ -29,6 +32,8 @@ export const tabPath = (tab: Tab, lang: Lang = 'zh') => withLang(TAB_PATHS[tab],
 
 export const areaPath = (slug: string, lang: Lang = 'zh') => withLang(`/area/${slug}`, lang);
 
+export const stationPath = (slug: string, lang: Lang = 'zh') => withLang(`/station/${slug}`, lang);
+
 export function parseRoute(pathname: string): Route {
   let path = pathname.replace(/\/+$/, '') || '/';
   let lang: Lang = 'zh';
@@ -37,9 +42,11 @@ export function parseRoute(pathname: string): Route {
     path = path.slice(3) || '/';
   }
   const m = path.match(/^\/area\/([a-z0-9]+)$/);
-  if (m) return { lang, tab: 'find', areaSlug: m[1] };
+  if (m) return { lang, tab: 'find', areaSlug: m[1], stationSlug: null };
+  const st = path.match(/^\/station\/([a-z0-9]+)$/);
+  if (st) return { lang, tab: 'stations', areaSlug: null, stationSlug: st[1] };
   const tab = (Object.keys(TAB_PATHS) as Tab[]).find((t) => TAB_PATHS[t] === path);
-  return { lang, tab: tab ?? 'find', areaSlug: null };
+  return { lang, tab: tab ?? 'find', areaSlug: null, stationSlug: null };
 }
 
 /** 只改網址列、不新增瀏覽紀錄（保留 ?query，例如追蹤參數） */

@@ -7,6 +7,8 @@
 
 import { districtName, hoursText, spotText } from '../i18n/areaText';
 import type { Lang } from '../i18n/lang';
+import { formatWalk } from './geo';
+import { fromExitText, stationLabel, type MrtStation, type NearbyArea } from './stations';
 import type { SmokingArea } from './types';
 
 export const SITE_URL = 'https://twsmokemap.vercel.app';
@@ -21,7 +23,7 @@ export interface PageMeta {
   description: string;
 }
 
-export type PageKey = 'report' | 'rules' | 'contact';
+export type PageKey = 'report' | 'rules' | 'contact' | 'stations';
 
 export const HOME_META: Record<Lang, PageMeta> = {
   zh: {
@@ -51,6 +53,11 @@ export const PAGE_META: Record<Lang, Record<PageKey, PageMeta>> = {
       title: `聯繫開發者｜${SITE_NAME.zh}`,
       description: '對台灣吸菸區地圖有建議、發現資料錯誤或想合作？歡迎留言給開發者。',
     },
+    stations: {
+      title: `捷運站附近的吸菸區｜依車站查詢｜${SITE_NAME.zh}`,
+      description:
+        '依台北捷運站查詢附近的吸菸區（吸煙區）：台北車站、西門、市政府、中山等車站，顯示最近的吸菸區與從哪個出口步行最近。',
+    },
   },
   ja: {
     report: {
@@ -67,8 +74,43 @@ export const PAGE_META: Record<Lang, Record<PageKey, PageMeta>> = {
       title: `お問い合わせ｜${SITE_NAME.ja}`,
       description: '台湾喫煙所マップへのご提案、データの誤りのご指摘などはこちらから。',
     },
+    stations: {
+      title: `駅から喫煙所を探す｜台北MRT各駅周辺の喫煙所｜${SITE_NAME.ja}`,
+      description:
+        '台北MRTの駅ごとに周辺の喫煙所を検索。台北駅・西門・市政府・中山など、一番近い喫煙所とどの出口から近いかを日本語で案内します。',
+    },
   },
 };
+
+/** 捷運站頁的標題與描述（nearby：依距離排序的附近吸菸區，至少一筆） */
+export function stationMeta(
+  station: MrtStation,
+  nearby: NearbyArea<Pick<SmokingArea, 'name'>>[],
+  lang: Lang,
+): PageMeta {
+  const label = stationLabel(station.name, lang);
+  const first = nearby[0];
+  if (!first) throw new Error(`stationMeta：${station.name} 附近沒有吸菸區，不應產生車站頁`);
+  const walk = formatWalk(first.distance, lang);
+  const from = fromExitText(first.exit, walk, lang);
+  const others = nearby.slice(1, 3).map((n) => n.area.name.trim());
+
+  if (lang === 'ja') {
+    return {
+      title: `${label} 喫煙所｜周辺 ${nearby.length} か所・最寄り${walk}｜${SITE_NAME.ja}`,
+      description:
+        `${label}周辺の喫煙所 ${nearby.length} か所。一番近いのは「${first.area.name.trim()}」（${from}）。` +
+        '地図と Google マップの徒歩ルートで案内します。',
+    };
+  }
+  return {
+    title: `${label} 吸菸區｜附近 ${nearby.length} 處・最近${walk}｜${SITE_NAME.zh}`,
+    description:
+      `${label}附近的吸菸區（吸煙區）共 ${nearby.length} 處：最近的是「${first.area.name.trim()}」，${from}。` +
+      (others.length ? `另有${others.map((o) => `「${o}」`).join('、')}等，` : '') +
+      '提供地圖與 Google Maps 步行導航。',
+  };
+}
 
 type AreaLike = Pick<SmokingArea, 'name' | 'address' | 'district' | 'note' | 'source'>;
 

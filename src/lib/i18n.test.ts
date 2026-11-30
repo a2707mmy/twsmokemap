@@ -9,12 +9,12 @@ import { areaLabel, areaMeta, HOME_META, PAGE_META, splitNote } from './seo';
 
 describe('日文版網址', () => {
   it('/ja 前綴解析為日文', () => {
-    expect(parseRoute('/ja')).toEqual({ lang: 'ja', tab: 'find', areaSlug: null });
-    expect(parseRoute('/ja/')).toEqual({ lang: 'ja', tab: 'find', areaSlug: null });
-    expect(parseRoute('/ja/rules')).toEqual({ lang: 'ja', tab: 'rules', areaSlug: null });
-    expect(parseRoute('/ja/area/12ppp3v')).toEqual({ lang: 'ja', tab: 'find', areaSlug: '12ppp3v' });
+    expect(parseRoute('/ja')).toEqual({ lang: 'ja', tab: 'find', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/ja/')).toEqual({ lang: 'ja', tab: 'find', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/ja/rules')).toEqual({ lang: 'ja', tab: 'rules', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/ja/area/12ppp3v')).toEqual({ lang: 'ja', tab: 'find', areaSlug: '12ppp3v', stationSlug: null });
     // /jazz 之類不是日文前綴
-    expect(parseRoute('/jazz')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
+    expect(parseRoute('/jazz')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null, stationSlug: null });
   });
 
   it('產生各語言的路徑', () => {

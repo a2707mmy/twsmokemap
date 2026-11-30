@@ -14,7 +14,7 @@ import { districtName, hoursText, spotText } from '../src/i18n/areaText';
 import { DICT } from '../src/i18n/dict';
 import { HTML_LANG, LANGS, OG_LOCALE, type Lang } from '../src/i18n/lang';
 import { distanceMeters, formatWalk } from '../src/lib/geo';
-import { areaPath, tabPath } from '../src/lib/routes';
+import { areaPath, stationPath, tabPath } from '../src/lib/routes';
 import {
   areaLabel,
   areaMeta,
@@ -23,9 +23,18 @@ import {
   SITE_NAME,
   SITE_URL,
   splitNote,
+  stationMeta,
   type PageMeta,
 } from '../src/lib/seo';
 import { areaSlug } from '../src/lib/slug';
+import {
+  fromExitText,
+  hasStationPage,
+  nearbyAreas,
+  stationLabel,
+  type MrtStation,
+} from '../src/lib/stations';
+import stationsData from '../src/data/mrtStations.json';
 import { parseSeedSql, type SeedArea } from './seed';
 
 const DIST = 'dist';
@@ -50,6 +59,7 @@ const TEXT = {
     needJs: '本頁需啟用 JavaScript。',
     source: '資料來源：臺北市指定吸菸區（政府資料開放平臺），實際開放情形以現場公告為準。',
     other: '其他',
+    mrtSource: '捷運出入口座標：臺北大眾捷運股份有限公司（政府資料開放平臺）。',
   },
   ja: {
     keywords: '喫煙所,喫煙所マップ,喫煙所 地図,台北 喫煙所,台湾 喫煙所,近くの喫煙所,台湾 喫煙ルール,台湾 たばこ 罰金,台湾 電子タバコ',
@@ -66,6 +76,7 @@ const TEXT = {
     needJs: 'このページの利用には JavaScript が必要です。',
     source: 'データ出典：台北市指定喫煙所（台湾政府オープンデータ）。実際の利用可否は現地の掲示に従ってください。',
     other: 'その他',
+    mrtSource: 'MRT出入口の座標：台北捷運公司（台湾政府オープンデータ）。',
   },
 } satisfies Record<Lang, unknown>;
 
@@ -150,7 +161,7 @@ function writePage(path: string, html: string) {
 
 const navLinks = (lang: Lang) => {
   const tabs = DICT[lang].tabs;
-  return `<p><a href="${tabPath('find', lang)}">${esc(TEXT[lang].home)}</a> · <a href="${tabPath('rules', lang)}">${esc(tabs.rules)}</a> · <a href="${tabPath('report', lang)}">${esc(tabs.report)}</a></p>`;
+  return `<p><a href="${tabPath('find', lang)}">${esc(TEXT[lang].home)}</a> · <a href="${tabPath('rules', lang)}">${esc(tabs.rules)}</a> · <a href="${tabPath('report', lang)}">${esc(tabs.report)}</a> · <a href="${tabPath('stations', lang)}">${esc(tabs.stations)}</a></p>`;
 };
 
 // ── 資料 ────────────────────────────────────────────────
@@ -334,13 +345,91 @@ function simplePage(tab: 'report' | 'contact', lang: Lang): PageSpec {
   };
 }
 
+// ── 捷運站頁 ──────────────────────────────────────────
+// 只產生「最近的吸菸區在步行約 10 分鐘內」的車站（與前端 StationsView 同一套判斷）
+const stationItems = (stationsData as MrtStation[])
+  .map((station) => ({ station, nearby: nearbyAreas(station, areas) }))
+  .filter((x) => hasStationPage(x.nearby));
+type StationItem = (typeof stationItems)[number];
+
+function stationPage({ station, nearby }: StationItem, lang: Lang): PageSpec {
+  const tx = TEXT[lang];
+  const st = DICT[lang].stations;
+  const label = stationLabel(station.name, lang);
+  const meta = stationMeta(station, nearby, lang);
+  const body = [
+    `        <h1>${esc(st.heading(label))}</h1>`,
+    `        <p>${esc(st.note)}</p>`,
+    `        <ol>`,
+    ...nearby.map(({ area, distance, exit }) => {
+      const how = fromExitText(exit, formatWalk(distance, lang), lang);
+      return `          <li><a href="${areaPath(area.slug, lang)}">${esc(areaLabel(area.name, lang))}</a>：${esc(how)}（${esc(area.address ?? '')}）</li>`;
+    }),
+    `        </ol>`,
+    `        <p><a href="${tabPath('stations', lang)}">${esc(st.back)}</a></p>`,
+    `        ${navLinks(lang)}`,
+    `        <p>${tx.source}${tx.mrtSource}</p>`,
+  ].join('\n');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: meta.title,
+    description: meta.description,
+    url: absUrl(stationPath(station.slug, lang)),
+    itemListElement: nearby.map(({ area }, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: areaLabel(area.name, lang),
+      url: absUrl(areaPath(area.slug, lang)),
+    })),
+  };
+  return {
+    lang,
+    key: `station:${station.slug}`,
+    path: stationPath(station.slug, lang),
+    meta,
+    ld,
+    body,
+    inSitemap: true,
+  };
+}
+
+function stationsIndexPage(lang: Lang): PageSpec {
+  const tx = TEXT[lang];
+  const st = DICT[lang].stations;
+  const meta = PAGE_META[lang].stations;
+  const body = [
+    `        <h1>${esc(st.indexTitle)}</h1>`,
+    `        <p>${esc(st.indexIntro(stationItems.length))}</p>`,
+    `        <ul>`,
+    ...stationItems.map(({ station, nearby }) => {
+      const near = `${st.nearest} ${nearby[0].area.name}・${formatWalk(nearby[0].distance, lang)}（${st.countNearby(nearby.length)}）`;
+      return `          <li><a href="${stationPath(station.slug, lang)}">${esc(stationLabel(station.name, lang))}</a>：${esc(near)}</li>`;
+    }),
+    `        </ul>`,
+    `        ${navLinks(lang)}`,
+    `        <p>${tx.source}${tx.mrtSource}</p>`,
+  ].join('\n');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: meta.title,
+    description: meta.description,
+    url: absUrl(tabPath('stations', lang)),
+    inLanguage: HTML_LANG[lang],
+  };
+  return { lang, key: 'stations', path: tabPath('stations', lang), meta, ld, body, inSitemap: true };
+}
+
 // ── 輸出 ────────────────────────────────────────────────
 const pages: PageSpec[] = LANGS.flatMap((lang) => [
   homePage(lang),
   rulesPage(lang),
   simplePage('report', lang),
   simplePage('contact', lang),
+  stationsIndexPage(lang),
   ...areas.map((a) => areaPage(a, lang)),
+  ...stationItems.map((x) => stationPage(x, lang)),
 ]);
 
 // hreflang：同一頁的各語言版本互相標註，x-default 指向中文版

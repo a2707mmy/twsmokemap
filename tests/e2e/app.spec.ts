@@ -377,3 +377,43 @@ test.describe('定位誤差圈', () => {
     await expect(page.getByTestId('user-accuracy')).toHaveCount(0);
   });
 });
+
+test.describe('捷運站頁', () => {
+  test('從選單進入車站總覽，搜尋並打開台北車站', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '選單' }).click();
+    await page.getByRole('link', { name: '依捷運站找' }).click();
+    await expect(page).toHaveURL(/\/stations$/);
+    await expect(page.getByRole('heading', { name: '依捷運站找吸菸區' })).toBeVisible();
+
+    await page.getByRole('searchbox', { name: '搜尋車站' }).fill('台北車');
+    const station = page.getByRole('link', { name: /台北車站/ });
+    await expect(station).toHaveCount(1);
+    await station.click();
+
+    await expect(page).toHaveURL(/\/station\/[a-z0-9]+$/);
+    await expect(page.getByRole('heading', { name: '台北車站 附近的吸菸區' })).toBeVisible();
+    await expect(page).toHaveTitle(/^台北車站 吸菸區｜/);
+    await expect(page.getByTestId('landmark')).toBeVisible();
+    // 範例資料中，台北車站東三門外吸菸區就在車站旁
+    const item = page.getByRole('link', { name: /台北車站東三門外吸菸區/ });
+    await expect(item).toContainText(/M\d 出口/);
+    await item.click();
+    await expect(page).toHaveURL(/\/area\/[a-z0-9]+$/);
+    await expect(page.getByRole('heading', { name: '台北車站東三門外吸菸區', level: 3 })).toBeVisible();
+  });
+
+  test('搜尋不到時顯示提示', async ({ page }) => {
+    await page.goto('/stations');
+    await page.getByRole('searchbox', { name: '搜尋車站' }).fill('不存在的站');
+    await expect(page.getByText('找不到符合的車站。')).toBeVisible();
+  });
+
+  test('日文車站頁', async ({ page }) => {
+    await page.goto('/ja/stations');
+    await expect(page.getByRole('heading', { name: '駅から喫煙所を探す' })).toBeVisible();
+    await page.getByRole('link', { name: /台北駅/ }).click();
+    await expect(page.getByRole('heading', { name: '台北駅周辺の喫煙所' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /台北車站東三門外吸菸區/ })).toContainText(/M\d出口/);
+  });
+});

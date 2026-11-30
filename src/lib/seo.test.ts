@@ -23,20 +23,20 @@ describe('areaSlug', () => {
 
 describe('parseRoute', () => {
   it('對應各分頁', () => {
-    expect(parseRoute('/')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
-    expect(parseRoute('/rules')).toEqual({ lang: 'zh', tab: 'rules', areaSlug: null });
-    expect(parseRoute('/rules/')).toEqual({ lang: 'zh', tab: 'rules', areaSlug: null });
-    expect(parseRoute('/report')).toEqual({ lang: 'zh', tab: 'report', areaSlug: null });
-    expect(parseRoute('/contact')).toEqual({ lang: 'zh', tab: 'contact', areaSlug: null });
+    expect(parseRoute('/')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/rules')).toEqual({ lang: 'zh', tab: 'rules', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/rules/')).toEqual({ lang: 'zh', tab: 'rules', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/report')).toEqual({ lang: 'zh', tab: 'report', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/contact')).toEqual({ lang: 'zh', tab: 'contact', areaSlug: null, stationSlug: null });
   });
 
   it('吸菸區網址進入找吸菸區並帶代碼', () => {
-    expect(parseRoute('/area/12ppp3v')).toEqual({ lang: 'zh', tab: 'find', areaSlug: '12ppp3v' });
+    expect(parseRoute('/area/12ppp3v')).toEqual({ lang: 'zh', tab: 'find', areaSlug: '12ppp3v', stationSlug: null });
   });
 
   it('未知網址回到找吸菸區', () => {
-    expect(parseRoute('/nope')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
-    expect(parseRoute('/area/<script>')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
+    expect(parseRoute('/nope')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null, stationSlug: null });
+    expect(parseRoute('/area/<script>')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null, stationSlug: null });
   });
 });
 

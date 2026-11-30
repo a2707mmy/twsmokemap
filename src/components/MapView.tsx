@@ -22,6 +22,8 @@ export interface MapViewProps {
   userLocation?: LatLng | null;
   /** 定位誤差半徑（公尺）；有值時在藍點周圍畫出誤差範圍 */
   userAccuracy?: number | null;
+  /** 地標（例如捷運站）：以標籤顯示在地圖上，不可點擊 */
+  landmark?: { lat: number; lng: number; label: string } | null;
 }
 
 /** 定位誤差圈的顏色（與藍點同色系，淡淡一層，不擋住地圖與標記） */
@@ -111,6 +113,7 @@ function GoogleMapView({
   recenterKey,
   userLocation,
   userAccuracy,
+  landmark,
 }: MapViewProps) {
   const lang = useLang();
   const t = useT();
@@ -196,6 +199,13 @@ function GoogleMapView({
           </AdvancedMarker>
         ))}
 
+        {/* 地標（捷運站） */}
+        {landmark && (
+          <AdvancedMarker position={landmark} title={landmark.label} zIndex={900}>
+            <LandmarkBadge label={landmark.label} />
+          </AdvancedMarker>
+        )}
+
         {/* 回報選取的點 */}
         {pickedPoint && (
           <AdvancedMarker position={pickedPoint}>
@@ -227,6 +237,7 @@ function SchematicMap({
   onPick,
   userLocation,
   userAccuracy,
+  landmark,
 }: MapViewProps) {
   const t = useT();
   const userXY = userLocation ? project(userLocation, center) : null;
@@ -315,6 +326,19 @@ function SchematicMap({
         );
       })}
 
+      {/* 地標（捷運站） */}
+      {landmark && (() => {
+        const { x, y } = project(landmark, center);
+        return (
+          <span
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${x}%`, top: `${y}%` }}
+          >
+            <LandmarkBadge label={landmark.label} />
+          </span>
+        );
+      })()}
+
       {/* 回報選取的點 */}
       {pickedPoint && (() => {
         const { x, y } = project(pickedPoint, center);
@@ -327,5 +351,18 @@ function SchematicMap({
         );
       })()}
     </div>
+  );
+}
+
+/** 地標標籤（捷運站）：深色小膠囊，與吸菸區圖釘區隔 */
+function LandmarkBadge({ label }: { label: string }) {
+  return (
+    <span
+      data-testid="landmark"
+      className="flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white shadow-lg ring-2 ring-white"
+    >
+      <span aria-hidden>🚇</span>
+      {label}
+    </span>
   );
 }

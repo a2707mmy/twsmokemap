@@ -9,11 +9,13 @@ import FindView from './features/find/FindView';
 import ReportView from './features/report/ReportView';
 import RulesView from './features/rules/RulesView';
 import ContactView from './features/contact/ContactView';
+import StationsView from './features/stations/StationsView';
 
 /** 主要功能：常駐在頁首 */
 const PRIMARY: Tab[] = ['find', 'report'];
 /** 次要頁面：收在選單裡，需要的人再展開 */
 const SECONDARY: { key: Tab; icon: string }[] = [
+  { key: 'stations', icon: '🚇' },
   { key: 'rules', icon: '📋' },
   { key: 'contact', icon: '💬' },
 ];
@@ -49,7 +51,7 @@ export default function App() {
 
   // 分頁標題（吸菸區頁的標題由 FindView 依選取的地點設定）
   useEffect(() => {
-    if (route.areaSlug) return;
+    if (route.areaSlug || route.stationSlug) return;
     document.title =
       route.tab === 'find' ? HOME_META[route.lang].title : PAGE_META[route.lang][route.tab].title;
   }, [route]);
@@ -78,7 +80,7 @@ export default function App() {
     setMenuOpen(false);
     if (next === tab) return;
     window.history.pushState(null, '', tabPath(next, lang));
-    setRoute({ lang, tab: next, areaSlug: null });
+    setRoute({ lang, tab: next, areaSlug: null, stationSlug: null });
   };
 
   // 切換語言：整頁載入另一語言的同一頁（Google 地圖的語言只能在載入時決定）。
@@ -89,7 +91,7 @@ export default function App() {
     window.location.href = pathInLang(window.location.pathname, otherLang);
   };
 
-  const inMenu = tab === 'rules' || tab === 'contact';
+  const inMenu = tab === 'rules' || tab === 'contact' || tab === 'stations';
 
   return (
     <LangContext.Provider value={lang}>
@@ -195,6 +197,15 @@ export default function App() {
           {tab === 'report' && <ReportView />}
           {tab === 'rules' && <RulesView />}
           {tab === 'contact' && <ContactView />}
+          {tab === 'stations' && (
+            <StationsView
+              stationSlug={route.stationSlug}
+              onNavigate={(path: string) => {
+                window.history.pushState(null, '', path);
+                setRoute(parseRoute(path));
+              }}
+            />
+          )}
         </main>
       </div>
     </LangContext.Provider>
