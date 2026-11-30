@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import MapView from '../../components/MapView';
+import MrtMap from './MrtMap';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { hoursText } from '../../i18n/areaText';
 import { useLang, useT } from '../../i18n/context';
@@ -8,7 +9,7 @@ import type { Lang } from '../../i18n/lang';
 import { TAIPEI_CENTER } from '../../lib/config';
 import { fetchAllAreas } from '../../lib/data';
 import { formatWalk } from '../../lib/geo';
-import { areaPath, stationPath, tabPath } from '../../lib/routes';
+import { areaPath, tabPath } from '../../lib/routes';
 import { splitNote, stationMeta } from '../../lib/seo';
 import { areaSlug } from '../../lib/slug';
 import {
@@ -36,11 +37,6 @@ interface StationItem {
 /** 一般左鍵點擊才攔截；按著修飾鍵或中鍵（另開分頁）交給瀏覽器 */
 const isPlainClick = (e: MouseEvent) =>
   !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
-
-/** 搜尋用：去空白、臺→台 */
-const normalize = (s: string) => s.replace(/\s+/g, '').replace(/臺/g, '台').toLowerCase();
-/** 使用者輸入另外去掉結尾的「站／車站／駅」，讓「台北車站」「台北駅」「西門站」都找得到 */
-const normalizeQuery = (s: string) => normalize(s).replace(/(車站|站|駅)$/, '');
 
 export default function StationsView({ stationSlug, onNavigate }: Props) {
   const lang = useLang();
@@ -96,69 +92,23 @@ export default function StationsView({ stationSlug, onNavigate }: Props) {
     return <StationDetail item={item} lang={lang} t={t} link={link} onNavigate={onNavigate} />;
   }
 
-  return <StationIndex items={items} lang={lang} t={t} link={link} />;
+  // 車站總覽：簡化捷運路線圖（點車站進車站頁）
+  return (
+    <MrtMap
+      stations={stations ?? []}
+      withPage={new Map(items.map((x) => [x.station.slug, x.nearby]))}
+      areas={areas ?? []}
+      lang={lang}
+      t={t}
+      onNavigate={onNavigate}
+    />
+  );
 }
 
 type LinkProps = (path: string) => {
   href: string;
   onClick: (e: MouseEvent<HTMLAnchorElement>) => void;
 };
-
-// ── 車站總覽：搜尋站名 ─────────────────────────────────────
-function StationIndex({ items, lang, t, link }: { items: StationItem[]; lang: Lang; t: Dict; link: LinkProps }) {
-  const [q, setQ] = useState('');
-  const shown = useMemo(() => {
-    const key = normalizeQuery(q);
-    return key ? items.filter((x) => normalize(x.station.name).includes(key)) : items;
-  }, [items, q]);
-
-  return (
-    <div className="mx-auto h-full max-w-2xl overflow-y-auto px-4 py-6">
-      <h2 className="text-xl font-bold text-slate-900">{t.stations.indexTitle}</h2>
-      <p className="mt-1 text-sm text-slate-500">{t.stations.indexIntro(items.length)}</p>
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder={t.stations.search}
-        aria-label={t.stations.searchLabel}
-        className="mt-4 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-      />
-      {shown.length === 0 ? (
-        <p className="mt-6 text-center text-sm text-slate-500">{t.stations.noMatch}</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          {shown.map(({ station, nearby }) => (
-            <li key={station.slug}>
-              <a
-                {...link(stationPath(station.slug, lang))}
-                className="flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50"
-              >
-                <span className="text-xl" aria-hidden>
-                  🚇
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-slate-900">{stationLabel(station.name, lang)}</span>
-                  <span className="block truncate text-xs text-slate-500">
-                    {/* 步行時間放前面：名稱太長被截斷時仍看得到 */}
-                    {t.stations.nearest}
-                    {formatWalk(nearby[0].distance, lang)}：{nearby[0].area.name}
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-                  {t.stations.countNearby(nearby.length)}
-                </span>
-                <span className="text-slate-300" aria-hidden>
-                  ›
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 // ── 單一車站：附近吸菸區清單 + 地圖 ─────────────────────────────
 function StationDetail({

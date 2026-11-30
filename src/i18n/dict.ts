@@ -8,11 +8,11 @@ const zh = {
   siteName: '台灣吸菸區地圖',
   tagline: '找吸菸區 · 回報煙味 · 共建無菸城市',
   tabs: {
-    find: '找吸菸區',
+    find: '用地圖找',
     report: '回報煙味',
     rules: '吸菸規則',
     contact: '聯繫開發者',
-    stations: '依捷運站找',
+    stations: '用捷運找',
   },
   menu: { button: '選單', primaryNav: '主要功能' },
   stations: {
@@ -28,6 +28,15 @@ const zh = {
     back: '← 所有車站',
     loading: '載入中…',
     notFound: '找不到這個車站。',
+    mapTitle: '用捷運路線圖找吸菸區',
+    mapHint: '點選車站，查看附近的吸菸區與最近的出口。',
+    legendHas: '附近有吸菸區',
+    legendNone: '800 公尺內沒有',
+    noneInfo: (station: string, name: string, km: string) =>
+      `${station}附近 800 公尺內沒有吸菸區。最近的是「${name}」，直線距離約 ${km} 公里。`,
+    zoomIn: '放大',
+    zoomOut: '縮小',
+    close: '關閉',
   },
   demo: {
     lead: '目前為 ',
@@ -143,7 +152,7 @@ const ja: Dict = {
   siteName: '台湾喫煙所マップ',
   tagline: '喫煙所さがし · 煙の報告 · 禁煙ルール',
   tabs: {
-    find: '喫煙所を探す',
+    find: '地図で探す',
     report: '煙を報告',
     rules: '喫煙ルール',
     contact: 'お問い合わせ',
@@ -163,6 +172,15 @@ const ja: Dict = {
     back: '← 駅一覧',
     loading: '読み込み中…',
     notFound: 'この駅は見つかりませんでした。',
+    mapTitle: 'MRT路線図から喫煙所を探す',
+    mapHint: '駅をタップすると、周辺の喫煙所と一番近い出口が表示されます。',
+    legendHas: '周辺に喫煙所あり',
+    legendNone: '800m以内になし',
+    noneInfo: (station: string, name: string, km: string) =>
+      `${station}の周辺800m以内に喫煙所はありません。一番近いのは「${name}」（直線で約${km}km）です。`,
+    zoomIn: '拡大',
+    zoomOut: '縮小',
+    close: '閉じる',
   },
   demo: {
     lead: '現在は',

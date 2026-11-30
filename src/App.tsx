@@ -12,10 +12,9 @@ import ContactView from './features/contact/ContactView';
 import StationsView from './features/stations/StationsView';
 
 /** 主要功能：常駐在頁首 */
-const PRIMARY: Tab[] = ['find', 'report'];
+const PRIMARY: Tab[] = ['stations', 'find', 'report'];
 /** 次要頁面：收在選單裡，需要的人再展開 */
 const SECONDARY: { key: Tab; icon: string }[] = [
-  { key: 'stations', icon: '🚇' },
   { key: 'rules', icon: '📋' },
   { key: 'contact', icon: '💬' },
 ];
@@ -91,7 +90,7 @@ export default function App() {
     window.location.href = pathInLang(window.location.pathname, otherLang);
   };
 
-  const inMenu = tab === 'rules' || tab === 'contact' || tab === 'stations';
+  const inMenu = tab === 'rules' || tab === 'contact';
 
   return (
     <LangContext.Provider value={lang}>
@@ -117,7 +116,7 @@ export default function App() {
                 href={tabPath(key, lang)}
                 onClick={(e) => go(e, key)}
                 aria-current={tab === key ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition sm:px-4 ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium transition sm:px-4 sm:text-sm ${
                   tab === key
                     ? 'bg-white text-brand-700 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'

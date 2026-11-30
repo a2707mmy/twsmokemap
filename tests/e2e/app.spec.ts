@@ -144,7 +144,7 @@ test.describe('日文版', () => {
     await page.goto('/ja');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
     await expect(page.getByRole('heading', { name: '台湾喫煙所マップ' })).toBeVisible();
-    await expect(page.getByRole('link', { name: '喫煙所を探す' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '地図で探す' })).toBeVisible();
     await expect(page.getByRole('dialog', { name: '位置情報の説明' })).toBeVisible();
     await expect(page.getByRole('button', { name: '位置情報をオンにする' })).toBeVisible();
   });
@@ -222,7 +222,7 @@ test.describe('我的位置全站共用', () => {
     await expect(page.getByTestId('user-location')).toBeVisible();
     expect(await geoCalls(page)).toBe(1);
 
-    await page.getByRole('link', { name: '找吸菸區' }).click();
+    await page.getByRole('link', { name: '用地圖找' }).click();
     await expect(page.getByTestId('user-location')).toBeVisible();
     expect(await geoCalls(page)).toBe(1);
   });
@@ -253,7 +253,7 @@ test.describe('我的位置全站共用', () => {
     await page.getByRole('button', { name: '📍 用我目前的位置' }).click();
     await expect.poll(() => geoCalls(page)).toBe(2);
 
-    await page.getByRole('link', { name: '找吸菸區' }).click();
+    await page.getByRole('link', { name: '用地圖找' }).click();
     await expect(page.getByTestId('user-location')).toBeVisible();
     // 回到找吸菸區不再要位置；藍點在地圖中央（地圖以共用的使用者位置為中心）
     expect(await geoCalls(page)).toBe(2);
@@ -266,7 +266,7 @@ test.describe('我的位置全站共用', () => {
 test.describe('導覽選單', () => {
   test('主要功能常駐、規則與聯繫收在選單，Esc 可關閉', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: '找吸菸區' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '用地圖找' })).toBeVisible();
     await expect(page.getByRole('link', { name: '回報煙味' })).toBeVisible();
     // 選單關閉時看不到次要頁面
     await expect(page.getByRole('link', { name: '吸菸規則' })).toBeHidden();
@@ -288,7 +288,7 @@ test.describe('導覽選單', () => {
     test.skip(testInfo.project.name !== 'mobile', '只檢查手機版');
     await page.goto('/');
     // 主要功能在頁首，頁面上只有一組「找吸菸區」連結
-    await expect(page.getByRole('link', { name: '找吸菸區' })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: '用地圖找' })).toHaveCount(1);
   });
 });
 
@@ -378,18 +378,23 @@ test.describe('定位誤差圈', () => {
   });
 });
 
-test.describe('捷運站頁', () => {
-  test('從選單進入車站總覽，搜尋並打開台北車站', async ({ page }) => {
+test.describe('用捷運找（路線圖）', () => {
+  test('頁首三個頁簽：用捷運找、用地圖找、回報煙味', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '選單' }).click();
-    await page.getByRole('link', { name: '依捷運站找' }).click();
+    const nav = page.getByRole('navigation', { name: '主要功能' });
+    await expect(nav.getByRole('link')).toHaveText(['用捷運找', '用地圖找', '回報煙味']);
+    await expect(nav.getByRole('link', { name: '用地圖找' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('從頁簽進入路線圖，搜尋並打開台北車站', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: '用捷運找' }).click();
     await expect(page).toHaveURL(/\/stations$/);
-    await expect(page.getByRole('heading', { name: '依捷運站找吸菸區' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '用捷運路線圖找吸菸區' })).toBeVisible();
+    await expect(page.getByTestId('mrt-map')).toBeVisible();
 
     await page.getByRole('searchbox', { name: '搜尋車站' }).fill('台北車');
-    const station = page.getByRole('link', { name: /台北車站/ });
-    await expect(station).toHaveCount(1);
-    await station.click();
+    await page.getByRole('button', { name: /台北車站/ }).click();
 
     await expect(page).toHaveURL(/\/station\/[a-z0-9]+$/);
     await expect(page.getByRole('heading', { name: '台北車站 附近的吸菸區' })).toBeVisible();
@@ -403,16 +408,40 @@ test.describe('捷運站頁', () => {
     await expect(page.getByRole('heading', { name: '台北車站東三門外吸菸區', level: 3 })).toBeVisible();
   });
 
+  test('點路線圖上的車站進入車站頁', async ({ page }) => {
+    await page.goto('/stations');
+    await page.getByRole('link', { name: /^台北車站：附近/ }).click();
+    await expect(page.getByRole('heading', { name: '台北車站 附近的吸菸區' })).toBeVisible();
+    await page.getByRole('link', { name: '← 所有車站' }).click();
+    await expect(page.getByTestId('mrt-map')).toBeVisible();
+  });
+
+  test('附近沒有吸菸區的車站：說明最近的在哪', async ({ page }) => {
+    await page.goto('/stations');
+    await page.getByRole('button', { name: /^淡水：/ }).click();
+    await expect(page.getByRole('status')).toContainText('淡水站附近 800 公尺內沒有吸菸區');
+    await page.getByRole('button', { name: '關閉' }).click();
+    await expect(page.getByRole('status')).toHaveCount(0);
+  });
+
   test('搜尋不到時顯示提示', async ({ page }) => {
     await page.goto('/stations');
     await page.getByRole('searchbox', { name: '搜尋車站' }).fill('不存在的站');
     await expect(page.getByText('找不到符合的車站。')).toBeVisible();
   });
 
-  test('日文車站頁', async ({ page }) => {
+  test('可以縮放路線圖', async ({ page }) => {
+    await page.goto('/stations');
+    const svg = page.getByTestId('mrt-map').locator('svg');
+    const before = Number(await svg.getAttribute('width'));
+    await page.getByRole('button', { name: '放大' }).click();
+    expect(Number(await svg.getAttribute('width'))).toBeGreaterThan(before);
+  });
+
+  test('日文路線圖與車站頁', async ({ page }) => {
     await page.goto('/ja/stations');
-    await expect(page.getByRole('heading', { name: '駅から喫煙所を探す' })).toBeVisible();
-    await page.getByRole('link', { name: /台北駅/ }).click();
+    await expect(page.getByRole('heading', { name: 'MRT路線図から喫煙所を探す' })).toBeVisible();
+    await page.getByRole('link', { name: /^台北駅：/ }).click();
     await expect(page.getByRole('heading', { name: '台北駅周辺の喫煙所' })).toBeVisible();
     await expect(page.getByRole('link', { name: /台北車站東三門外吸菸區/ })).toContainText(/M\d出口/);
   });
