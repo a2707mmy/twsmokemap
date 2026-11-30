@@ -50,4 +50,40 @@ test.describe('台灣吸菸區地圖', () => {
     await page.getByRole('button', { name: '送出訊息' }).click();
     await expect(page.getByRole('heading', { name: '感謝你的訊息！' })).toBeVisible();
   });
+
+  test('未授權定位時顯示引導卡', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '開啟定位' })).toBeVisible();
+    await page.getByRole('button', { name: '稍後' }).click();
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeHidden();
+  });
+
+  test('已授權定位時不顯示引導卡', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 25.04, longitude: 121.56 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: '台灣吸菸區地圖' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeHidden();
+  });
+});
+
+test.describe('iPhone 定位被拒', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  });
+
+  test('顯示 iOS Safari 開啟位置步驟', async ({ page }) => {
+    await page.addInitScript(() => {
+      const denied = { code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3, message: 'denied' };
+      navigator.geolocation.getCurrentPosition = (_ok, fail) => fail?.(denied as GeolocationPositionError);
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: '開啟定位' }).click();
+    const dialog = page.getByRole('dialog', { name: '位置權限說明' });
+    await expect(dialog.getByText('iPhone / iPad（Safari）')).toBeVisible();
+    await expect(dialog.getByText(/網站設定/)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '再試一次' })).toBeVisible();
+  });
 });

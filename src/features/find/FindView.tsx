@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import MapView from '../../components/MapView';
+import LocationGuide from '../../components/LocationGuide';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { fetchAllAreas } from '../../lib/data';
 import type { Bounds, SmokingArea } from '../../lib/types';
@@ -12,7 +13,8 @@ function inBounds(a: SmokingArea, b: Bounds): boolean {
 }
 
 export default function FindView() {
-  const { center, status, message, locateTick, locate } = useGeolocation();
+  const { center, status, message, locateTick, locate, autoLocate } = useGeolocation();
+  const [guideOpen, setGuideOpen] = useState(false);
   const [allAreas, setAllAreas] = useState<SmokingArea[]>([]);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,8 +22,14 @@ export default function FindView() {
   const [sheetOpen, setSheetOpen] = useState(false); // 手機底部清單是否展開
 
   useEffect(() => {
-    locate();
-  }, [locate]);
+    autoLocate();
+  }, [autoLocate]);
+
+  // 需要詢問或被拒絕時顯示定位引導
+  useEffect(() => {
+    if (status === 'prompt' || status === 'denied') setGuideOpen(true);
+    if (status === 'granted') setGuideOpen(false);
+  }, [status]);
 
   // 載入全部吸菸區（依距離排序）；之後由地圖視野決定顯示哪些
   useEffect(() => {
@@ -79,7 +87,12 @@ export default function FindView() {
         />
 
         {/* 手機：定位狀態提示（不論底部清單是否展開都看得到） */}
-        {(status === 'locating' ||
+        {guideOpen && (
+          <LocationGuide status={status} onLocate={locate} onDismiss={() => setGuideOpen(false)} />
+        )}
+
+        {!guideOpen &&
+          (status === 'locating' ||
           ((status === 'denied' || status === 'unavailable') && message)) && (
           <div className="absolute left-1/2 top-3 z-30 max-w-[64%] -translate-x-1/2 rounded-full bg-slate-900/85 px-4 py-2 text-center text-xs leading-snug text-white shadow-lg sm:hidden">
             {status === 'locating' ? '定位中,請允許瀏覽器存取位置…' : message}
