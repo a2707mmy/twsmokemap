@@ -323,3 +323,57 @@ test.describe('最近的吸菸區', () => {
     await expect(page.getByTestId('nearest-area')).toHaveCount(0);
   });
 });
+
+test.describe('👍 位置正確', () => {
+  test('按下後票數 +1、記住這台裝置已投過', async ({ page }) => {
+    const name = '市民廣場旁吸菸區';
+    await page.goto(`/area/${areaSlug(name)}`);
+    const vote = page.getByRole('button', { name: /👍 位置正確 · \d+/ });
+    await expect(vote).toBeVisible();
+    const before = Number((await vote.innerText()).match(/(\d+)$/)?.[1]);
+    await vote.click();
+    const done = page.getByRole('button', { name: `✓ 已回報 · ${before + 1}` });
+    await expect(done).toBeVisible();
+    await expect(done).toBeDisabled();
+
+    // 重新整理後再開同一個地點：仍顯示已回報，不能再按
+    await page.reload();
+    await expect(page.getByRole('button', { name: /✓ 已回報/ })).toBeDisabled();
+  });
+});
+
+test.describe('定位誤差圈', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.permissions.query = (async () => ({ state: 'granted' })) as never;
+      navigator.geolocation.getCurrentPosition = (ok) =>
+        ok({ coords: { latitude: 25.04, longitude: 121.56, accuracy: 300 }, timestamp: Date.now() } as GeolocationPosition);
+    });
+  });
+
+  test('定位後在藍點周圍顯示誤差範圍，找吸菸區與回報頁都有', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    const circle = page.getByTestId('user-accuracy');
+    await expect(circle).toBeVisible();
+    // 誤差圈以藍點為中心
+    const pos = (id: string) =>
+      page.getByTestId(id).evaluate((el) => `${(el as HTMLElement).style.left},${(el as HTMLElement).style.top}`);
+    expect(await pos('user-accuracy')).toBe(await pos('user-location'));
+    // 300 公尺的誤差圈比藍點大得多
+    const box = await circle.boundingBox();
+    expect(box!.width).toBeGreaterThan(30);
+
+    await page.getByRole('link', { name: '回報煙味' }).click();
+    await expect(page.getByTestId('user-accuracy')).toBeVisible();
+  });
+
+  test('未定位時不顯示誤差圈', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.permissions.query = (async () => ({ state: 'prompt' })) as never;
+    });
+    await page.goto('/');
+    await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeVisible();
+    await expect(page.getByTestId('user-accuracy')).toHaveCount(0);
+  });
+});

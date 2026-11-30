@@ -92,6 +92,44 @@ export async function addSmokingArea(input: NewSmokingArea): Promise<void> {
   });
 }
 
+/**
+ * 「👍 這裡正確」：對吸菸區 +1，回傳新的票數。
+ * 資料庫函式 upvote_smoking_area 只會對已核准的吸菸區 +1（找不到則回傳 null）。
+ */
+export async function upvoteArea(id: string): Promise<number | null> {
+  if (HAS_SUPABASE && supabase) {
+    const { data, error } = await supabase.rpc('upvote_smoking_area', { area_id: id });
+    if (error) throw error;
+    return typeof data === 'number' ? data : null;
+  }
+  // demo fallback
+  const a = demoAreas.find((x) => x.id === id && x.status === 'approved');
+  if (!a) return null;
+  a.upvotes += 1;
+  return a.upvotes;
+}
+
+// ── 這台裝置投過票的吸菸區（避免同一人重複按；只是第一層防護，可被清除） ──
+const VOTED_KEY = 'twsmokemap_upvoted';
+
+/** 以吸菸區名稱記錄（資料重新匯入後 uuid 會變，名稱不會） */
+export function hasVoted(name: string): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(VOTED_KEY) ?? '[]') as string[]).includes(name);
+  } catch {
+    return false;
+  }
+}
+
+export function rememberVote(name: string): void {
+  try {
+    const list = JSON.parse(localStorage.getItem(VOTED_KEY) ?? '[]') as string[];
+    if (!list.includes(name)) localStorage.setItem(VOTED_KEY, JSON.stringify([...list, name]));
+  } catch {
+    /* 無法存取 localStorage（例如無痕模式）：不影響投票本身 */
+  }
+}
+
 // ── 煙味回報 ────────────────────────────────────────────
 
 /** 取得所有煙味回報（用於熱區圖）。透過 RPC 取出 lat/lng（location 為 PostGIS 欄位）。 */

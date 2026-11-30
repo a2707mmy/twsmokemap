@@ -20,7 +20,12 @@ export interface MapViewProps {
   recenterKey?: number;
   /** 真正定位到的使用者位置；null / 未提供時不顯示「你的位置」藍點 */
   userLocation?: LatLng | null;
+  /** 定位誤差半徑（公尺）；有值時在藍點周圍畫出誤差範圍 */
+  userAccuracy?: number | null;
 }
+
+/** 定位誤差圈的顏色（與藍點同色系，淡淡一層，不擋住地圖與標記） */
+const ACCURACY_STYLE = { color: '#3b82f6', fillOpacity: 0.12, strokeOpacity: 0.35 };
 
 const AREA_COLORS = {
   officialBg: '#0b7575',
@@ -56,6 +61,43 @@ function MapController({ center, recenterKey }: { center: LatLng; recenterKey?: 
   return null;
 }
 
+/**
+ * 定位誤差圈：像 Google 地圖一樣在藍點周圍畫出誤差範圍（半徑＝裝置回報的誤差公尺數）。
+ * 用 google.maps.Circle，半徑以實際公尺計算，縮放地圖時大小會跟著正確變化。
+ * 不可點擊，回報頁點地圖選位置時不會被它擋住。
+ */
+function AccuracyCircle({ center, radius }: { center: LatLng; radius: number }) {
+  const map = useMap();
+  const circleRef = useRef<google.maps.Circle | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const circle = new google.maps.Circle({
+      map,
+      center,
+      radius,
+      clickable: false,
+      strokeColor: ACCURACY_STYLE.color,
+      strokeOpacity: ACCURACY_STYLE.strokeOpacity,
+      strokeWeight: 1,
+      fillColor: ACCURACY_STYLE.color,
+      fillOpacity: ACCURACY_STYLE.fillOpacity,
+      zIndex: 0,
+    });
+    circleRef.current = circle;
+    return () => {
+      circle.setMap(null);
+      circleRef.current = null;
+    };
+    // 只在地圖就緒時建立一次；位置與半徑的變化由下方 effect 更新
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+  useEffect(() => {
+    circleRef.current?.setCenter(center);
+    circleRef.current?.setRadius(radius);
+  }, [center, radius]);
+  return null;
+}
+
 // ── Google Maps ────────────────────────────────────────────
 function GoogleMapView({
   center,
@@ -68,9 +110,11 @@ function GoogleMapView({
   onBoundsChange,
   recenterKey,
   userLocation,
+  userAccuracy,
 }: MapViewProps) {
   const lang = useLang();
   const t = useT();
+  const youTitle = userAccuracy ? t.map.youAccuracy(Math.round(userAccuracy)) : t.map.you;
   return (
     <APIProvider apiKey={GOOGLE_MAPS_API_KEY} language={MAPS_LANGUAGE[lang]} region="TW">
       <Map
@@ -96,6 +140,9 @@ function GoogleMapView({
         }}
       >
         <MapController center={center} recenterKey={recenterKey} />
+        {userLocation && userAccuracy ? (
+          <AccuracyCircle center={userLocation} radius={userAccuracy} />
+        ) : null}
         {/* 使用者位置（僅在真正定位成功時顯示）。
             AdvancedMarker 預設以內容「底部中央」對準座標（適合水滴形圖釘），
             圓點要改成以「中心」對準，否則會往上偏半顆。
@@ -103,7 +150,7 @@ function GoogleMapView({
         {userLocation && (
           <AdvancedMarker
             position={userLocation}
-            title={t.map.you}
+            title={youTitle}
             anchorLeft="-50%"
             anchorTop="-50%"
             zIndex={1000}
@@ -179,9 +226,15 @@ function SchematicMap({
   pickedPoint,
   onPick,
   userLocation,
+  userAccuracy,
 }: MapViewProps) {
   const t = useT();
   const userXY = userLocation ? project(userLocation, center) : null;
+  // 誤差圈直徑（佔地圖寬度的 %）：示意地圖寬度涵蓋 2×SPAN 度經度，近似換算即可
+  const accuracyWidth =
+    userLocation && userAccuracy
+      ? ((2 * userAccuracy) / (111320 * Math.cos((userLocation.lat * Math.PI) / 180)) / (2 * SPAN)) * 100
+      : 0;
   return (
     <div
       className="relative h-full w-full overflow-hidden bg-[linear-gradient(0deg,#e2e8f0_1px,transparent_1px),linear-gradient(90deg,#e2e8f0_1px,transparent_1px)] bg-[size:40px_40px] bg-slate-100"
@@ -212,13 +265,28 @@ function SchematicMap({
         );
       })}
 
+      {/* 定位誤差圈 */}
+      {userXY && accuracyWidth > 0 && (
+        <span
+          data-testid="user-accuracy"
+          className="pointer-events-none absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border"
+          style={{
+            left: `${userXY.x}%`,
+            top: `${userXY.y}%`,
+            width: `${accuracyWidth}%`,
+            backgroundColor: `rgb(59 130 246 / ${ACCURACY_STYLE.fillOpacity})`,
+            borderColor: `rgb(59 130 246 / ${ACCURACY_STYLE.strokeOpacity})`,
+          }}
+        />
+      )}
+
       {/* 使用者位置（僅在真正定位成功時顯示） */}
       {userXY && (
         <span
           data-testid="user-location"
           className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-500 shadow"
           style={{ left: `${userXY.x}%`, top: `${userXY.y}%` }}
-          title={t.map.you}
+          title={userAccuracy ? t.map.youAccuracy(Math.round(userAccuracy)) : t.map.you}
         />
       )}
 

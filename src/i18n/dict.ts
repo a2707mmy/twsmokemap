@@ -38,7 +38,9 @@ const zh = {
     close: '關閉',
     navigate: '以 Google Maps 導航',
     voteTitle: '這個地點正確嗎？',
-    voted: '已回報 ✓',
+    voted: '已回報',
+    voteLabel: '位置正確',
+    voteFailed: '暫時無法送出，請稍後再試。',
     hours: '開放時間',
     spot: '位置',
     spotOriginal: '原文',
@@ -47,6 +49,7 @@ const zh = {
   badge: { official: '✓ 官方資料', user: '待驗證 · 使用者提供' },
   map: {
     you: '你的位置',
+    youAccuracy: (m: number) => `你的位置（誤差約 ${m} 公尺）`,
     schematic: '示意地圖（設定 Google Maps 金鑰後顯示實際地圖）',
   },
   guide: {
@@ -151,7 +154,9 @@ const ja: Dict = {
     close: '閉じる',
     navigate: 'Google マップで徒歩ルート',
     voteTitle: 'この場所は正しいですか？',
-    voted: '報告済み ✓',
+    voted: '報告済み',
+    voteLabel: '場所は正しい',
+    voteFailed: '送信できませんでした。しばらくしてからお試しください。',
     hours: '利用時間',
     spot: '場所',
     spotOriginal: '現地表記',
@@ -160,6 +165,7 @@ const ja: Dict = {
   badge: { official: '✓ 公式データ', user: '未確認 · ユーザー投稿' },
   map: {
     you: '現在地',
+    youAccuracy: (m: number) => `現在地（誤差 約${m}m）`,
     schematic: '簡易マップ（Google Maps のキー設定後に実際の地図を表示）',
   },
   guide: {

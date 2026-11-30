@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { hoursText, spotText } from '../../i18n/areaText';
 import { useLang, useT } from '../../i18n/context';
+import { hasVoted, rememberVote, upvoteArea } from '../../lib/data';
 import { formatWalk } from '../../lib/geo';
 import { splitNote } from '../../lib/seo';
 import type { SmokingArea } from '../../lib/types';
@@ -15,7 +16,28 @@ interface Props {
 export default function AreaDetail({ area, onClose }: Props) {
   const lang = useLang();
   const t = useT();
-  const [voted, setVoted] = useState(false);
+  // 「👍 位置正確」：真的存進資料庫；這台裝置投過的地點記在 localStorage，避免重複按
+  const [votes, setVotes] = useState(area.upvotes);
+  const [voted, setVoted] = useState(() => hasVoted(area.name));
+  const [voting, setVoting] = useState(false);
+  const [voteError, setVoteError] = useState(false);
+
+  async function vote() {
+    if (voted || voting) return;
+    setVoting(true);
+    setVoteError(false);
+    try {
+      const n = await upvoteArea(area.id);
+      if (n === null) throw new Error('not found');
+      setVotes(n);
+      setVoted(true);
+      rememberVote(area.name);
+    } catch {
+      setVoteError(true);
+    } finally {
+      setVoting(false);
+    }
+  }
   const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${area.lat},${area.lng}&travelmode=walking`;
   // 日文版：官方資料的開放時間翻成日文，位置說明保留原文並標註；中文版照原樣顯示備註
   const note = lang === 'ja' ? splitNote(area) : null;
@@ -87,14 +109,20 @@ export default function AreaDetail({ area, onClose }: Props) {
           {t.detail.navigate}
         </a>
         <button
-          onClick={() => setVoted(true)}
-          disabled={voted}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+          onClick={vote}
+          disabled={voted || voting}
+          aria-pressed={voted}
+          className={`rounded-xl border px-3 py-2 text-sm font-medium transition disabled:cursor-default ${
+            voted
+              ? 'border-brand-200 bg-brand-50 text-brand-700'
+              : 'border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+          }`}
           title={t.detail.voteTitle}
         >
-          {voted ? t.detail.voted : `👍 ${area.upvotes}`}
+          {voted ? `✓ ${t.detail.voted} · ${votes}` : `👍 ${t.detail.voteLabel} · ${votes}`}
         </button>
       </div>
+      {voteError && <p className="mt-2 text-xs text-red-600">{t.detail.voteFailed}</p>}
     </div>
   );
 }

@@ -15,13 +15,15 @@ type GeoError = 'unsupported' | 'denied' | 'unavailable' | 'timeout';
 interface SharedGeo {
   /** 真正定位成功取得的使用者位置；未定位 / 失敗時為 null（不畫藍點，避免把台北市中心誤當成使用者位置） */
   userLocation: LatLng | null;
+  /** 定位誤差半徑（公尺，裝置回報的 coords.accuracy）；未定位時為 null */
+  accuracy: number | null;
   status: GeoStatus;
   error: GeoError | null;
   /** 每次定位成功遞增；地圖以此為訊號「平移到使用者位置」（座標相同也會回到所在處） */
   tick: number;
 }
 
-const INITIAL: SharedGeo = { userLocation: null, status: 'idle', error: null, tick: 0 };
+const INITIAL: SharedGeo = { userLocation: null, accuracy: null, status: 'idle', error: null, tick: 0 };
 let shared: SharedGeo = INITIAL;
 /** 自動定位正在查詢權限中（查詢是非同步的，期間 status 尚未變成 locating） */
 let autoLocating = false;
@@ -67,7 +69,7 @@ export function useGeolocation(lang: Lang = 'zh') {
 
   const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      setShared({ status: 'unavailable', error: 'unsupported', userLocation: null });
+      setShared({ status: 'unavailable', error: 'unsupported', userLocation: null, accuracy: null });
       setCenter(TAIPEI_CENTER);
       return;
     }
@@ -75,7 +77,14 @@ export function useGeolocation(lang: Lang = 'zh') {
 
     const onSuccess = (pos: GeolocationPosition) => {
       const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      setShared({ userLocation: here, status: 'granted', error: null, tick: shared.tick + 1 });
+      const acc = pos.coords.accuracy;
+      setShared({
+        userLocation: here,
+        accuracy: Number.isFinite(acc) && acc > 0 ? acc : null,
+        status: 'granted',
+        error: null,
+        tick: shared.tick + 1,
+      });
     };
 
     const onError = (err: GeolocationPositionError) => {
@@ -94,11 +103,11 @@ export function useGeolocation(lang: Lang = 'zh') {
     const onFinalError = (err: GeolocationPositionError) => {
       setCenter(TAIPEI_CENTER);
       if (err.code === err.PERMISSION_DENIED) {
-        setShared({ status: 'denied', error: 'denied', userLocation: null });
+        setShared({ status: 'denied', error: 'denied', userLocation: null, accuracy: null });
       } else if (err.code === err.POSITION_UNAVAILABLE) {
-        setShared({ status: 'unavailable', error: 'unavailable', userLocation: null });
+        setShared({ status: 'unavailable', error: 'unavailable', userLocation: null, accuracy: null });
       } else {
-        setShared({ status: 'unavailable', error: 'timeout', userLocation: null });
+        setShared({ status: 'unavailable', error: 'timeout', userLocation: null, accuracy: null });
       }
     };
 
@@ -143,6 +152,7 @@ export function useGeolocation(lang: Lang = 'zh') {
   return {
     center,
     userLocation: geo.userLocation,
+    accuracy: geo.accuracy,
     status: geo.status,
     message: geo.error ? msg[geo.error] : null,
     locateTick: geo.tick,

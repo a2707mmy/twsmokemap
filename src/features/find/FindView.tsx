@@ -26,7 +26,7 @@ interface FindViewProps {
 export default function FindView({ focusSlug = null }: FindViewProps) {
   const lang = useLang();
   const t = useT();
-  const { center, userLocation, status, message, locateTick, locate, autoLocate, setCenter } =
+  const { center, userLocation, accuracy, status, message, locateTick, locate, autoLocate, setCenter } =
     useGeolocation(lang);
   const [guideOpen, setGuideOpen] = useState(false);
   const [allAreas, setAllAreas] = useState<SmokingArea[]>([]);
@@ -172,6 +172,7 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
           onBoundsChange={setBounds}
           recenterKey={locateTick + focusTick}
           userLocation={userLocation}
+          userAccuracy={accuracy}
         />
 
         {/* 手機：定位狀態提示（不論底部清單是否展開都看得到） */}
@@ -198,7 +199,10 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
         </button>
 
         {/* 詳情卡 */}
-        {selected && <AreaDetail area={selected} onClose={() => setSelectedId(null)} />}
+        {/* key：換地點時重設詳情卡的狀態（投票等） */}
+        {selected && (
+          <AreaDetail key={selected.id} area={selected} onClose={() => setSelectedId(null)} />
+        )}
 
         {/* 手機：底部可展開清單（選到地點顯示詳情時隱藏） */}
         {!selected && (

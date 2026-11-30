@@ -93,12 +93,22 @@ as $$
 $$;
 
 -- 5. 給吸菸區投票（「這裡正確嗎？」）--------------------------
-create or replace function public.upvote_smoking_area(area_id uuid)
-returns void
+-- security definer：訪客（anon）沒有 UPDATE 權限，函式以擁有者權限執行，
+-- 但只能對「已核准」的吸菸區 upvotes + 1，回傳新票數（見 migrations/2026-11-30-upvote.sql）
+drop function if exists public.upvote_smoking_area(uuid);
+create function public.upvote_smoking_area(area_id uuid)
+returns integer
 language sql
+security definer
+set search_path = public
 as $$
-  update public.smoking_areas set upvotes = upvotes + 1 where id = area_id;
+  update public.smoking_areas
+     set upvotes = upvotes + 1
+   where id = area_id
+     and status = 'approved'
+  returning upvotes;
 $$;
+revoke all on function public.upvote_smoking_area(uuid) from public;
 
 -- 5b. 取得所有煙味回報（含 lat/lng；location 為 PostGIS 欄位需轉換）------
 create or replace function public.all_smell_reports()

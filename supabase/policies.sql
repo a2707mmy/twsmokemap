@@ -39,5 +39,5 @@ create policy "insert smell reports"
 -- 不開放匿名 update / delete
 
 -- 備註：
---   upvote_smoking_area() 為 SQL 函式，預設以呼叫者權限執行；
---   若要讓匿名也能投票，於 Supabase 將其設為 security definer 並 grant execute。
+--   upvote_smoking_area() 為 security definer 函式（schema.sql），
+--   匿名訪客可透過它對已核准的吸菸區 +1，但仍不能直接 update 資料表。
