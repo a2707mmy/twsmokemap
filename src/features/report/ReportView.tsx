@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import MapView from '../../components/MapView';
+import LocationGuide from '../../components/LocationGuide';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { addSmellReport, fetchSmellReports } from '../../lib/data';
 import { canReport, RATE_LIMIT_INFO, recordReport } from '../../lib/rateLimit';
@@ -13,7 +14,8 @@ import {
 } from '../../lib/types';
 
 export default function ReportView() {
-  const { center, locateTick, locate } = useGeolocation();
+  const { center, status, locateTick, locate, autoLocate } = useGeolocation();
+  const [guideOpen, setGuideOpen] = useState(false);
   const [point, setPoint] = useState<LatLng | null>(null);
   const [reports, setReports] = useState<SmellReport[]>([]);
   const [reportType, setReportType] = useState<ReportType>(2);
@@ -24,8 +26,15 @@ export default function ReportView() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    locate();
-  }, [locate]);
+    autoLocate();
+  }, [autoLocate]);
+
+  // 被拒絕時（或使用者按「用我目前的位置」失敗）顯示開啟權限步驟；
+  // 回報頁不強制詢問，未授權時只在使用者按鈕後才請求
+  useEffect(() => {
+    if (status === 'denied') setGuideOpen(true);
+    if (status === 'granted') setGuideOpen(false);
+  }, [status]);
 
   useEffect(() => {
     fetchSmellReports().then(setReports).catch(() => setReports([]));
@@ -103,6 +112,9 @@ export default function ReportView() {
           onPick={(p) => setPoint(p)}
           recenterKey={locateTick}
         />
+        {guideOpen && (
+          <LocationGuide status={status} onLocate={locate} onDismiss={() => setGuideOpen(false)} />
+        )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/40 to-transparent p-3 text-center text-xs text-white">
           紅點為大家回報的煙味熱區 · 點地圖可調整你的回報位置
         </div>

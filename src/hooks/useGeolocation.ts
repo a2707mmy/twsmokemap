@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { TAIPEI_CENTER } from '../lib/config';
 import type { LatLng } from '../lib/types';
 
-type GeoStatus = 'idle' | 'locating' | 'granted' | 'denied' | 'unavailable';
+export type GeoStatus = 'idle' | 'prompt' | 'locating' | 'granted' | 'denied' | 'unavailable';
 
 /**
  * 取得使用者定位。拒絕或失敗時 fallback 到台北市中心，並提供清楚的錯誤訊息。
@@ -49,7 +49,7 @@ export function useGeolocation() {
       setCenter(TAIPEI_CENTER);
       if (err.code === err.PERMISSION_DENIED) {
         setStatus('denied');
-        setMessage('位置權限被拒。請點網址列旁的鎖頭圖示，允許「位置」存取後再試一次。');
+        setMessage('尚未允許位置權限，已改以台北市中心顯示。');
       } else if (err.code === err.POSITION_UNAVAILABLE) {
         setStatus('unavailable');
         setMessage('暫時無法取得位置（裝置定位服務可能未開啟）。已改以台北市中心顯示。');
@@ -66,5 +66,31 @@ export function useGeolocation() {
     });
   }, []);
 
-  return { center, status, message, locateTick, locate, setCenter };
+  /**
+   * 進頁面時呼叫：已授權就直接定位；尚未詢問過則不直接跳出系統詢問，
+   * 改顯示說明卡讓使用者按「開啟定位」（由使用者手勢觸發，iOS 上較不易被忽略或誤按拒絕）；
+   * 已被拒絕則直接顯示開啟步驟。
+   */
+  const autoLocate = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      locate();
+      return;
+    }
+    try {
+      const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
+      if (perm?.state === 'granted') {
+        locate();
+      } else if (perm?.state === 'denied') {
+        setStatus('denied');
+        setMessage('尚未允許位置權限，已改以台北市中心顯示。');
+      } else {
+        setStatus('prompt');
+      }
+    } catch {
+      // 不支援 Permissions API（舊版 iOS 等）：顯示說明卡，由使用者按下後再詢問
+      setStatus('prompt');
+    }
+  }, [locate]);
+
+  return { center, status, message, locateTick, locate, autoLocate, setCenter };
 }
