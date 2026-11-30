@@ -96,9 +96,18 @@ function GoogleMapView({
         }}
       >
         <MapController center={center} recenterKey={recenterKey} />
-        {/* 使用者位置（僅在真正定位成功時顯示） */}
+        {/* 使用者位置（僅在真正定位成功時顯示）。
+            AdvancedMarker 預設以內容「底部中央」對準座標（適合水滴形圖釘），
+            圓點要改成以「中心」對準，否則會往上偏半顆。
+            zIndex 放在圖釘之上：回報頁的圖釘預設就在使用者位置，圖釘尖端會指著藍點而不是蓋住它。 */}
         {userLocation && (
-          <AdvancedMarker position={userLocation} title={t.map.you}>
+          <AdvancedMarker
+            position={userLocation}
+            title={t.map.you}
+            anchorLeft="-50%"
+            anchorTop="-50%"
+            zIndex={1000}
+          >
             <div
               data-testid="user-location"
               className="h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow"
@@ -108,7 +117,12 @@ function GoogleMapView({
 
         {/* 煙味回報（紅點，半透明） */}
         {smellReports?.filter(hasValidCoords).map((r) => (
-          <AdvancedMarker key={r.id} position={{ lat: r.lat, lng: r.lng }}>
+          <AdvancedMarker
+            key={r.id}
+            position={{ lat: r.lat, lng: r.lng }}
+            anchorLeft="-50%"
+            anchorTop="-50%"
+          >
             <div className="h-3 w-3 rounded-full bg-smell/60 ring-2 ring-smell/30" />
           </AdvancedMarker>
         ))}
