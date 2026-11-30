@@ -24,3 +24,11 @@ screenshots/
 .DS_Store
 *.log
 npm-debug.log*
+
+# 帳號救援碼／備用驗證碼（例如 vercel-recovery-codes-*.txt、github-recovery-codes.txt、Backup-codes-*.txt）
+# 下載到專案資料夾時也不會被提交；這類檔案應移到密碼管理器等安全處
+*recovery-codes*
+*recovery_codes*
+*backup-codes*
+*backup_codes*
+[Bb]ackup-codes*
