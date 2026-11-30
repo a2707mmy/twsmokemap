@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { APIProvider, AdvancedMarker, Map, Pin, useMap } from '@vis.gl/react-google-maps';
+import { useLang, useT } from '../i18n/context';
+import { MAPS_LANGUAGE } from '../i18n/lang';
 import { GOOGLE_MAPS_API_KEY, HAS_GOOGLE_MAPS } from '../lib/config';
 import type { Bounds, LatLng, SmellReport, SmokingArea } from '../lib/types';
 
@@ -67,8 +69,10 @@ function GoogleMapView({
   recenterKey,
   userLocation,
 }: MapViewProps) {
+  const lang = useLang();
+  const t = useT();
   return (
-    <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY} language={MAPS_LANGUAGE[lang]} region="TW">
       <Map
         className="h-full w-full"
         defaultCenter={center}
@@ -94,7 +98,7 @@ function GoogleMapView({
         <MapController center={center} recenterKey={recenterKey} />
         {/* 使用者位置（僅在真正定位成功時顯示） */}
         {userLocation && (
-          <AdvancedMarker position={userLocation} title="你的位置">
+          <AdvancedMarker position={userLocation} title={t.map.you}>
             <div
               data-testid="user-location"
               className="h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow"
@@ -162,6 +166,7 @@ function SchematicMap({
   onPick,
   userLocation,
 }: MapViewProps) {
+  const t = useT();
   const userXY = userLocation ? project(userLocation, center) : null;
   return (
     <div
@@ -178,7 +183,7 @@ function SchematicMap({
       }}
     >
       <div className="pointer-events-none absolute left-2 top-2 rounded bg-white/80 px-2 py-1 text-[11px] text-slate-500">
-        示意地圖（設定 Google Maps 金鑰後顯示實際地圖）
+        {t.map.schematic}
       </div>
 
       {/* 煙味回報 */}
@@ -199,7 +204,7 @@ function SchematicMap({
           data-testid="user-location"
           className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-500 shadow"
           style={{ left: `${userXY.x}%`, top: `${userXY.y}%` }}
-          title="你的位置"
+          title={t.map.you}
         />
       )}
 

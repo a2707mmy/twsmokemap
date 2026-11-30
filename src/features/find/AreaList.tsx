@@ -1,3 +1,4 @@
+import { useLang, useT } from '../../i18n/context';
 import { formatWalk } from '../../lib/geo';
 import type { SmokingArea } from '../../lib/types';
 import { SourceBadge } from '../../components/Badge';
@@ -10,6 +11,8 @@ interface Props {
 }
 
 export default function AreaList({ areas, selectedId, onSelect, loading }: Props) {
+  const lang = useLang();
+  const t = useT();
   if (loading) {
     return (
       <ul className="space-y-2 p-3" aria-busy>
@@ -24,8 +27,8 @@ export default function AreaList({ areas, selectedId, onSelect, loading }: Props
     return (
       <div className="flex flex-col items-center justify-center gap-2 p-8 text-center text-sm text-slate-500">
         <span className="text-3xl" aria-hidden>🔍</span>
-        <p>這個範圍內找不到吸菸區。</p>
-        <p className="text-xs">試著擴大搜尋半徑，或在地圖上換個區域。</p>
+        <p>{t.find.emptyTitle}</p>
+        <p className="text-xs">{t.find.emptyHint}</p>
       </div>
     );
   }
@@ -44,7 +47,7 @@ export default function AreaList({ areas, selectedId, onSelect, loading }: Props
               <span className="font-medium text-slate-900">{a.name}</span>
               {typeof a.distance_m === 'number' && (
                 <span className="shrink-0 text-sm font-medium text-brand-600">
-                  {formatWalk(a.distance_m)}
+                  {formatWalk(a.distance_m, lang)}
                 </span>
               )}
             </div>

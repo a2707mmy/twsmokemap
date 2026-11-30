@@ -1,17 +1,20 @@
+import { useLang, useT } from '../../i18n/context';
 import { FAQ, RULES } from './rulesData';
 
 export default function RulesView() {
+  const lang = useLang();
+  const t = useT();
   return (
     <div className="mx-auto h-full max-w-2xl overflow-y-auto px-4 py-6">
       <header className="mb-5">
-        <h2 className="text-xl font-bold text-slate-900">吸菸規則小百科</h2>
+        <h2 className="text-xl font-bold text-slate-900">{t.rules.heading}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          依《菸害防制法》（2023/3/22 修正施行）整理重點，共建無菸友善環境。
+          {t.rules.intro}
         </p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {RULES.map((r) => (
+        {RULES[lang].map((r) => (
           <section
             key={r.title}
             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -32,9 +35,9 @@ export default function RulesView() {
         ))}
       </div>
 
-      <h3 className="mb-2 mt-6 font-bold text-slate-800">常見問答</h3>
+      <h3 className="mb-2 mt-6 font-bold text-slate-800">{t.rules.faq}</h3>
       <div className="space-y-2">
-        {FAQ.map((f) => (
+        {FAQ[lang].map((f) => (
           <details
             key={f.q}
             className="group rounded-xl border border-slate-200 bg-white p-3 [&_summary]:cursor-pointer"
@@ -49,14 +52,14 @@ export default function RulesView() {
       </div>
 
       <footer className="mt-6 rounded-xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-500">
-        資料整理自衛生福利部國民健康署。詳情與最新公告請參考官方網站：
+        {t.rules.sourceLead}
         <a
           href="https://www.hpa.gov.tw/Pages/List.aspx?nodeid=41"
           target="_blank"
           rel="noopener noreferrer"
           className="text-brand-600 underline"
         >
-          國民健康署 · 菸害防制
+          {t.rules.hpaLink}
         </a>
         、
         <a
@@ -65,9 +68,9 @@ export default function RulesView() {
           rel="noopener noreferrer"
           className="text-brand-600 underline"
         >
-          健康九九 · 禁菸區說明
+          {t.rules.h99Link}
         </a>
-        。本頁僅供參考，實際規定以法令及現場公告為準。
+        {t.rules.disclaimer}
       </footer>
     </div>
   );

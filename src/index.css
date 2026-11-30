@@ -8,6 +8,10 @@
   #root {
     height: 100%;
   }
+  /* 日文頁：改用日文字型，避免漢字顯示成中文字形（Noto Sans JP 由 prerender 換入日文頁的字型連結） */
+  html:lang(ja) {
+    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, system-ui, sans-serif;
+  }
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
   }

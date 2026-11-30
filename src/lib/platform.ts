@@ -1,3 +1,5 @@
+import type { Lang } from '../i18n/lang';
+
 /** 粗略辨識使用者的瀏覽環境，用來給出對應的「開啟位置權限」步驟。 */
 export type BrowserEnv =
   | 'ios-safari'
@@ -23,7 +25,60 @@ export function detectBrowserEnv(ua: string = typeof navigator !== 'undefined' ?
 }
 
 /** 依環境回傳開啟位置權限的步驟 */
-export function locationSteps(env: BrowserEnv): { title: string; steps: string[] } {
+export function locationSteps(env: BrowserEnv, lang: Lang = 'zh'): { title: string; steps: string[] } {
+  return lang === 'ja' ? stepsJa(env) : stepsZh(env);
+}
+
+/** 日文版：選單名稱以日文介面的 iOS / Android / Chrome 為準 */
+function stepsJa(env: BrowserEnv): { title: string; steps: string[] } {
+  const back = 'このページに戻り、下の「もう一度試す」を押してください。';
+  switch (env) {
+    case 'ios-safari':
+      return {
+        title: 'iPhone / iPad（Safari）',
+        steps: [
+          'アドレスバー左の「ぁあ」（aA）アイコン →「Webサイトの設定」→「位置情報」を「許可」に。',
+          'それでも使えない場合：「設定」→「プライバシーとセキュリティ」→「位置情報サービス」をオンにし、「Safari Webサイト」を「このAppの使用中」にして「正確な位置情報」をオンに。',
+          back,
+        ],
+      };
+    case 'ios-chrome':
+    case 'ios-other':
+      return {
+        title: 'iPhone / iPad（Chrome など）',
+        steps: [
+          '「設定」→「プライバシーとセキュリティ」→「位置情報サービス」がオンになっているか確認。',
+          '同じ画面で使っているブラウザ（Chrome など）を選び、「このAppの使用中」にして「正確な位置情報」をオンに。',
+          'このページを再読み込みし、確認が表示されたら「許可」を選んでください。',
+        ],
+      };
+    case 'in-app':
+      return {
+        title: 'LINE / Facebook / Instagram のアプリ内ブラウザ',
+        steps: [
+          'アプリ内ブラウザでは位置情報がブロックされることがよくあります。',
+          '右上の「⋯」または共有アイコンから「Safari で開く」/「ブラウザで開く」を選んでください。',
+          'Safari / Chrome で開いたら、確認が表示されたときに「許可」を選んでください。',
+        ],
+      };
+    case 'android':
+      return {
+        title: 'Android（Chrome）',
+        steps: [
+          'スマホの「位置情報」がオンか確認（通知パネルのクイック設定）。',
+          'アドレスバー左の設定アイコン →「権限」→「位置情報」を「許可」に。',
+          back,
+        ],
+      };
+    default:
+      return {
+        title: 'パソコンのブラウザ',
+        steps: ['アドレスバー左の鍵／設定アイコンから「位置情報」を「許可」に。', back],
+      };
+  }
+}
+
+function stepsZh(env: BrowserEnv): { title: string; steps: string[] } {
   switch (env) {
     case 'ios-safari':
       return {

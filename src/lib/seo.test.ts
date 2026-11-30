@@ -23,20 +23,20 @@ describe('areaSlug', () => {
 
 describe('parseRoute', () => {
   it('對應各分頁', () => {
-    expect(parseRoute('/')).toEqual({ tab: 'find', areaSlug: null });
-    expect(parseRoute('/rules')).toEqual({ tab: 'rules', areaSlug: null });
-    expect(parseRoute('/rules/')).toEqual({ tab: 'rules', areaSlug: null });
-    expect(parseRoute('/report')).toEqual({ tab: 'report', areaSlug: null });
-    expect(parseRoute('/contact')).toEqual({ tab: 'contact', areaSlug: null });
+    expect(parseRoute('/')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
+    expect(parseRoute('/rules')).toEqual({ lang: 'zh', tab: 'rules', areaSlug: null });
+    expect(parseRoute('/rules/')).toEqual({ lang: 'zh', tab: 'rules', areaSlug: null });
+    expect(parseRoute('/report')).toEqual({ lang: 'zh', tab: 'report', areaSlug: null });
+    expect(parseRoute('/contact')).toEqual({ lang: 'zh', tab: 'contact', areaSlug: null });
   });
 
   it('吸菸區網址進入找吸菸區並帶代碼', () => {
-    expect(parseRoute('/area/12ppp3v')).toEqual({ tab: 'find', areaSlug: '12ppp3v' });
+    expect(parseRoute('/area/12ppp3v')).toEqual({ lang: 'zh', tab: 'find', areaSlug: '12ppp3v' });
   });
 
   it('未知網址回到找吸菸區', () => {
-    expect(parseRoute('/nope')).toEqual({ tab: 'find', areaSlug: null });
-    expect(parseRoute('/area/<script>')).toEqual({ tab: 'find', areaSlug: null });
+    expect(parseRoute('/nope')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
+    expect(parseRoute('/area/<script>')).toEqual({ lang: 'zh', tab: 'find', areaSlug: null });
   });
 });
 
@@ -50,9 +50,9 @@ describe('seo 文字', () => {
   };
 
   it('首頁標題涵蓋「吸菸區」與使用者常搜的「吸煙區」「附近」', () => {
-    expect(HOME_META.title).toMatch(/吸菸區/);
-    expect(HOME_META.title).toMatch(/吸煙區/);
-    expect(HOME_META.title).toMatch(/附近/);
+    expect(HOME_META.zh.title).toMatch(/吸菸區/);
+    expect(HOME_META.zh.title).toMatch(/吸煙區/);
+    expect(HOME_META.zh.title).toMatch(/附近/);
   });
 
   it('名稱已含吸菸區時不重複', () => {

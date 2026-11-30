@@ -136,3 +136,51 @@ test.describe('iPhone 定位被拒', () => {
     await expect(page.getByTestId('user-location')).toHaveCount(0);
   });
 });
+
+test.describe('日文版', () => {
+  test('/ja 顯示日文介面', async ({ page }) => {
+    await page.goto('/ja');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    await expect(page.getByRole('heading', { name: '台湾喫煙所マップ' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '喫煙ルール' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '位置情報の説明' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '位置情報をオンにする' })).toBeVisible();
+  });
+
+  test('日文分頁切換維持 /ja 前綴', async ({ page }) => {
+    await page.goto('/ja');
+    await page.getByRole('link', { name: '喫煙ルール' }).click();
+    await expect(page).toHaveURL(/\/ja\/rules$/);
+    await expect(page.getByRole('heading', { name: '台湾の喫煙ルール' })).toBeVisible();
+    await expect(page.getByText('禁煙場所での喫煙：2,000〜10,000 台湾ドルの罰金。')).toBeVisible();
+    await expect(page).toHaveTitle(/喫煙ルール/);
+  });
+
+  test('日文吸菸區頁顯示日文按鈕與網址', async ({ page }) => {
+    const name = '市民廣場旁吸菸區';
+    await page.goto(`/ja/area/${areaSlug(name)}`);
+    await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Google マップで徒歩ルート' })).toBeVisible();
+    await page.getByRole('button', { name: '閉じる' }).click();
+    await expect(page).toHaveURL(/\/ja$/);
+  });
+
+  test('語言切換連到另一語言的同一頁', async ({ page }) => {
+    await page.goto('/rules');
+    await page.getByRole('link', { name: '日本語' }).click();
+    await expect(page).toHaveURL(/\/ja\/rules$/);
+    await expect(page.getByRole('heading', { name: '台湾の喫煙ルール' })).toBeVisible();
+    await page.getByRole('link', { name: '中文' }).click();
+    await expect(page).toHaveURL(/\/rules$/);
+    await expect(page.getByRole('heading', { name: '吸菸規則小百科' })).toBeVisible();
+  });
+
+  test('選取中的吸菸區切換語言後仍是同一個地點', async ({ page }) => {
+    const name = '市民廣場旁吸菸區';
+    await page.goto(`/area/${areaSlug(name)}`);
+    await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+    await page.getByRole('link', { name: '日本語' }).click();
+    await expect(page).toHaveURL(new RegExp(`/ja/area/${areaSlug(name)}$`));
+    await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+  });
+});

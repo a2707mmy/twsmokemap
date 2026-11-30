@@ -1,3 +1,4 @@
+import type { Lang } from '../i18n/lang';
 import type { LatLng } from './types';
 
 /** Haversine 公式：回傳兩座標間的距離（公尺）。用於 demo 模式與前端排序。 */
@@ -24,10 +25,11 @@ export function formatDistance(m: number): string {
  * 以步行時間呈現距離（一般步行約 80 公尺/分鐘 ≈ 4.8 km/h）。
  * 太遠（超過約 45 分鐘）則改顯示公里數。
  */
-export function formatWalk(m: number): string {
+export function formatWalk(m: number, lang: Lang = 'zh'): string {
   if (!Number.isFinite(m)) return '';
-  if (m < 80) return '步行 1 分鐘內';
+  const ja = lang === 'ja';
+  if (m < 80) return ja ? '徒歩 1 分以内' : '步行 1 分鐘內';
   const mins = Math.round(m / 80);
-  if (mins <= 45) return `步行約 ${mins} 分鐘`;
-  return `${(m / 1000).toFixed(1)} 公里`;
+  if (mins <= 45) return ja ? `徒歩約 ${mins} 分` : `步行約 ${mins} 分鐘`;
+  return ja ? `${(m / 1000).toFixed(1)} km` : `${(m / 1000).toFixed(1)} 公里`;
 }

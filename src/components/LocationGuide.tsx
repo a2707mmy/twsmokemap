@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useLang, useT } from '../i18n/context';
 import { detectBrowserEnv, locationSteps } from '../lib/platform';
 import type { GeoStatus } from '../hooks/useGeolocation';
 
@@ -15,44 +16,46 @@ interface Props {
  */
 export default function LocationGuide({ status, onLocate, onDismiss }: Props) {
   const env = useMemo(() => detectBrowserEnv(), []);
-  const guide = useMemo(() => locationSteps(env), [env]);
+  const lang = useLang();
+  const t = useT();
+  const guide = useMemo(() => locationSteps(env, lang), [env, lang]);
 
   if (status !== 'prompt' && status !== 'denied') return null;
 
   return (
     <div
       role="dialog"
-      aria-label="位置權限說明"
+      aria-label={t.guide.aria}
       className="absolute inset-x-3 top-16 z-40 mx-auto max-w-sm rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-2xl ring-1 ring-slate-200 sm:top-4"
     >
       {status === 'prompt' ? (
         <>
-          <p className="text-base font-bold text-slate-900">📍 開啟定位，找離你最近的吸菸區</p>
+          <p className="text-base font-bold text-slate-900">{t.guide.promptTitle}</p>
           <p className="mt-1 text-xs text-slate-500">
-            位置只用來在地圖上顯示你所在處與計算步行時間，不會上傳或儲存。
-            {env === 'in-app' && ' 目前在 App 內建瀏覽器中，若無法定位請改用 Safari / Chrome 開啟。'}
+            {t.guide.promptBody}
+            {env === 'in-app' && t.guide.inAppHint}
           </p>
-          <p className="mt-2 text-xs text-slate-500">按下後，瀏覽器會詢問是否允許，請選「允許」。</p>
+          <p className="mt-2 text-xs text-slate-500">{t.guide.promptHow}</p>
           <div className="mt-3 flex gap-2">
             <button
               onClick={onLocate}
               className="flex-1 rounded-lg bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-700"
             >
-              開啟定位
+              {t.guide.enable}
             </button>
             <button
               onClick={onDismiss}
               className="rounded-lg border border-slate-200 px-3 py-2 text-slate-600 hover:bg-slate-50"
             >
-              稍後
+              {t.guide.later}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="text-base font-bold text-slate-900">無法取得你的位置</p>
+          <p className="text-base font-bold text-slate-900">{t.guide.deniedTitle}</p>
           <p className="mt-1 text-xs text-slate-500">
-            位置權限未開啟，目前以台北市中心顯示。依下列步驟開啟後即可定位：
+            {t.guide.deniedBody}
           </p>
           <p className="mt-3 text-xs font-semibold text-slate-800">{guide.title}</p>
           <ol className="mt-1 list-decimal space-y-1 pl-5 text-xs leading-relaxed">
@@ -65,13 +68,13 @@ export default function LocationGuide({ status, onLocate, onDismiss }: Props) {
               onClick={onLocate}
               className="flex-1 rounded-lg bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-700"
             >
-              再試一次
+              {t.guide.retry}
             </button>
             <button
               onClick={onDismiss}
               className="rounded-lg border border-slate-200 px-3 py-2 text-slate-600 hover:bg-slate-50"
             >
-              關閉
+              {t.guide.close}
             </button>
           </div>
         </>

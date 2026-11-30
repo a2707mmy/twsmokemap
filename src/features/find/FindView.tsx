@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import MapView from '../../components/MapView';
 import LocationGuide from '../../components/LocationGuide';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { useLang, useT } from '../../i18n/context';
+import type { Dict } from '../../i18n/dict';
 import { fetchAllAreas } from '../../lib/data';
-import { areaPath, replacePath } from '../../lib/routes';
+import { areaPath, replacePath, tabPath } from '../../lib/routes';
 import { areaMeta, HOME_META } from '../../lib/seo';
 import { areaSlug } from '../../lib/slug';
 import type { Bounds, SmokingArea } from '../../lib/types';
@@ -21,8 +23,10 @@ interface FindViewProps {
 }
 
 export default function FindView({ focusSlug = null }: FindViewProps) {
+  const lang = useLang();
+  const t = useT();
   const { center, userLocation, status, message, locateTick, locate, autoLocate, setCenter } =
-    useGeolocation();
+    useGeolocation(lang);
   const [guideOpen, setGuideOpen] = useState(false);
   const [allAreas, setAllAreas] = useState<SmokingArea[]>([]);
   const [bounds, setBounds] = useState<Bounds | null>(null);
@@ -68,27 +72,27 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
     pendingFocus.current = null;
     const target = allAreas.find((a) => areaSlug(a.name) === slug);
     if (!target) {
-      replacePath('/');
+      replacePath(tabPath('find', lang));
       autoLocate();
       return;
     }
     setSelectedId(target.id);
     setCenter({ lat: target.lat, lng: target.lng });
     setFocusTick((t) => t + 1);
-  }, [allAreas, loading, autoLocate, setCenter]);
+  }, [allAreas, loading, autoLocate, setCenter, lang]);
 
   // 選取的吸菸區反映在網址與分頁標題：方便分享，搜尋引擎渲染時也拿到對應的標題
   useEffect(() => {
     if (pendingFocus.current) return; // 指定地點尚未套用前，不覆寫網址
     const area = selectedId ? allAreas.find((a) => a.id === selectedId) : null;
     if (area) {
-      replacePath(areaPath(areaSlug(area.name)));
-      document.title = areaMeta(area).title;
+      replacePath(areaPath(areaSlug(area.name), lang));
+      document.title = areaMeta(area, lang).title;
     } else if (!selectedId) {
-      replacePath('/');
-      document.title = HOME_META.title;
+      replacePath(tabPath('find', lang));
+      document.title = HOME_META[lang].title;
     }
-  }, [selectedId, allAreas]);
+  }, [selectedId, allAreas, lang]);
 
   // 顯示：目前地圖視野內的吸菸點（視野未知前先全部顯示）。
   // 尚未取得使用者位置時，距離是從地圖預設中心算的，不能當成「步行時間」顯示。
@@ -116,6 +120,7 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
     selectedId,
     onSelect: handleSelect,
     loading,
+    t,
   };
 
   return (
@@ -146,14 +151,14 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
           (status === 'locating' ||
           ((status === 'denied' || status === 'unavailable') && message)) && (
           <div className="absolute left-1/2 top-3 z-30 max-w-[64%] -translate-x-1/2 rounded-full bg-slate-900/85 px-4 py-2 text-center text-xs leading-snug text-white shadow-lg sm:hidden">
-            {status === 'locating' ? '定位中,請允許瀏覽器存取位置…' : message}
+            {status === 'locating' ? t.find.locatingToast : message}
           </div>
         )}
 
         {/* 手機：浮動「我的位置」按鈕（置右上，避開地圖縮放控制） */}
         <button
           onClick={locate}
-          aria-label="定位我的位置"
+          aria-label={t.find.locateAria}
           className="absolute right-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl shadow-lg ring-1 ring-slate-200 active:scale-95 disabled:opacity-60 sm:hidden"
           disabled={status === 'locating'}
         >
@@ -174,7 +179,7 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
               <span className="h-1 w-10 rounded-full bg-slate-300" aria-hidden />
               <span className="flex w-full items-center justify-between">
                 <span className="text-sm font-semibold text-slate-800">
-                  畫面內吸菸區 · {visible.length} 個
+                  {t.find.sheetCount(visible.length)}
                 </span>
                 <span
                   className={`text-slate-400 transition-transform ${sheetOpen ? 'rotate-180' : ''}`}
@@ -207,6 +212,7 @@ interface AreaPanelProps {
   onSelect: (id: string) => void;
   loading: boolean;
   hideCount?: boolean;
+  t: Dict;
 }
 
 function AreaPanel(p: AreaPanelProps) {
@@ -218,9 +224,9 @@ function AreaPanel(p: AreaPanelProps) {
           onClick={p.locate}
           className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
         >
-          {p.status === 'locating' ? '定位中…' : '📍 我的位置'}
+          {p.status === 'locating' ? p.t.find.locating : p.t.find.myLocation}
         </button>
-        <span className="ml-auto text-xs text-slate-400">移動地圖即可看不同區域</span>
+        <span className="ml-auto text-xs text-slate-400">{p.t.find.moveHint}</span>
       </div>
 
       {(p.status === 'denied' || p.status === 'unavailable') && p.message && (
@@ -230,7 +236,7 @@ function AreaPanel(p: AreaPanelProps) {
       {/* 清單 */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {!p.hideCount && (
-          <p className="px-4 pt-3 text-xs text-slate-400">畫面內 {p.count} 個吸菸區</p>
+          <p className="px-4 pt-3 text-xs text-slate-400">{p.t.find.countInView(p.count)}</p>
         )}
         <AreaList
           areas={p.areas}

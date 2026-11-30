@@ -1,12 +1,17 @@
 // 各頁的標題與描述：建置時產生靜態頁（scripts/prerender.ts）與前端切換頁面時共用，確保一致。
 //
-// 用詞說明：Search Console 顯示使用者多半搜尋「吸煙區」「附近吸煙區」，
-// 網站內文用正式的「吸菸區」，標題／描述同時涵蓋兩種寫法。
+// 用詞說明：
+// - 中文：Search Console 顯示使用者多半搜尋「吸煙區」「附近吸煙區」，
+//   網站內文用正式的「吸菸區」，標題／描述同時涵蓋兩種寫法。
+// - 日文：日本使用者搜尋「喫煙所マップ」「喫煙所 地図」「台北 喫煙所」。
 
+import { districtName, hoursText } from '../i18n/areaText';
+import type { Lang } from '../i18n/lang';
 import type { SmokingArea } from './types';
 
 export const SITE_URL = 'https://twsmokemap.vercel.app';
-export const SITE_NAME = '台灣吸菸區地圖';
+
+export const SITE_NAME: Record<Lang, string> = { zh: '台灣吸菸區地圖', ja: '台湾喫煙所マップ' };
 
 /** 目前資料僅涵蓋台北市（開放資料試點），用於標題與描述中的地名 */
 export const CITY = '台北';
@@ -16,34 +21,62 @@ export interface PageMeta {
   description: string;
 }
 
-export const HOME_META: PageMeta = {
-  title: `${SITE_NAME}｜找附近吸菸區・吸煙區（${CITY}）`,
-  description: `找附近的吸菸區（吸煙區）：${CITY}市 200 多處政府指定吸菸區地圖，顯示開放時間、步行時間，一鍵 Google Maps 導航。也能回報煙味、查詢菸害防制規則。`,
+export type PageKey = 'report' | 'rules' | 'contact';
+
+export const HOME_META: Record<Lang, PageMeta> = {
+  zh: {
+    title: `${SITE_NAME.zh}｜找附近吸菸區・吸煙區（${CITY}）`,
+    description: `找附近的吸菸區（吸煙區）：${CITY}市 200 多處政府指定吸菸區地圖，顯示開放時間、步行時間，一鍵 Google Maps 導航。也能回報煙味、查詢菸害防制規則。`,
+  },
+  ja: {
+    title: `${SITE_NAME.ja}｜台北で近くの喫煙所を探す`,
+    description:
+      '台北市内 200 か所以上の公式喫煙所を地図で検索。現在地から近い喫煙所、利用時間、Google マップでの徒歩ルートを確認できます。台湾の喫煙ルールと罰金（禁煙場所での喫煙は最大 1 万台湾ドル）も日本語で解説。',
+  },
 };
 
-export const PAGE_META = {
-  report: {
-    title: `回報煙味｜標記常聞到二手菸的地點｜${SITE_NAME}`,
-    description:
-      '常在某處聞到二手菸？在地圖上標記聞到煙味的地點與時段，形成煙味熱區，幫助大家避開二手菸，一起推動無菸城市。',
+export const PAGE_META: Record<Lang, Record<PageKey, PageMeta>> = {
+  zh: {
+    report: {
+      title: `回報煙味｜標記常聞到二手菸的地點｜${SITE_NAME.zh}`,
+      description:
+        '常在某處聞到二手菸？在地圖上標記聞到煙味的地點與時段，形成煙味熱區，幫助大家避開二手菸，一起推動無菸城市。',
+    },
+    rules: {
+      title: `吸菸規則｜哪裡禁菸？罰多少？菸害防制法重點｜${SITE_NAME.zh}`,
+      description:
+        '依《菸害防制法》整理：哪些地方禁菸、室外吸菸區規定、未滿 20 歲與電子煙限制、在禁菸場所吸菸罰 2,000–10,000 元等重點與常見問答。',
+    },
+    contact: {
+      title: `聯繫開發者｜${SITE_NAME.zh}`,
+      description: '對台灣吸菸區地圖有建議、發現資料錯誤或想合作？歡迎留言給開發者。',
+    },
   },
-  rules: {
-    title: `吸菸規則｜哪裡禁菸？罰多少？菸害防制法重點｜${SITE_NAME}`,
-    description:
-      '依《菸害防制法》整理：哪些地方禁菸、室外吸菸區規定、未滿 20 歲與電子煙限制、在禁菸場所吸菸罰 2,000–10,000 元等重點與常見問答。',
+  ja: {
+    report: {
+      title: `たばこの煙を報告｜${SITE_NAME.ja}`,
+      description:
+        '台北で受動喫煙が気になった場所を地図に記録。報告は煙の多いエリアとして表示され、みんなで煙を避けるのに役立ちます。',
+    },
+    rules: {
+      title: `台湾の喫煙ルール｜禁煙場所・罰金・電子タバコ｜${SITE_NAME.ja}`,
+      description:
+        '台湾の「菸害防制法」の要点を日本語で：屋内・屋外の禁煙場所、喫煙所のルール、20 歳未満の喫煙禁止、電子タバコの全面禁止、禁煙場所での喫煙は 2,000〜10,000 台湾ドルの罰金など。',
+    },
+    contact: {
+      title: `お問い合わせ｜${SITE_NAME.ja}`,
+      description: '台湾喫煙所マップへのご提案、データの誤りのご指摘などはこちらから。',
+    },
   },
-  contact: {
-    title: `聯繫開發者｜${SITE_NAME}`,
-    description: '對台灣吸菸區地圖有建議、發現資料錯誤或想合作？歡迎留言給開發者。',
-  },
-} satisfies Record<string, PageMeta>;
+};
 
 type AreaLike = Pick<SmokingArea, 'name' | 'address' | 'district' | 'note' | 'source'>;
 
 /** 顯示用名稱：名稱本身已含「吸菸區／吸煙區」就不重複加 */
-export function areaLabel(name: string): string {
+export function areaLabel(name: string, lang: Lang = 'zh'): string {
   const n = name.trim();
-  return /吸[菸煙]區$/.test(n) ? n : `${n} 吸菸區`;
+  if (/吸[菸煙]區$/.test(n)) return n;
+  return lang === 'ja' ? `${n} 喫煙所` : `${n} 吸菸區`;
 }
 
 /**
@@ -63,20 +96,31 @@ export function splitNote(area: Pick<AreaLike, 'note' | 'source'>): {
 }
 
 /** 單一吸菸區頁的標題與描述 */
-export function areaMeta(area: AreaLike): PageMeta {
-  const label = areaLabel(area.name);
-  const district = area.district?.trim() || '';
-  const place = `${CITY}${district}`;
+export function areaMeta(area: AreaLike, lang: Lang = 'zh'): PageMeta {
+  const label = areaLabel(area.name, lang);
+  const district = districtName(area.district, lang);
+  const address = area.address?.trim() ?? '';
   const { hours, spot, other } = splitNote(area);
 
-  const parts = [`${label}位於${place}${area.address?.trim() ?? ''}（吸煙區）。`];
+  if (lang === 'ja') {
+    const parts = [`台北市${district}の喫煙所「${area.name.trim()}」（${address}）。`];
+    if (hours) parts.push(`利用時間：${hoursText(hours, 'ja')}。`);
+    parts.push('地図で場所を確認し、Google マップで徒歩ルートを案内できます。');
+    return {
+      title: `${label}｜${CITY}・${district}｜${SITE_NAME.ja}`,
+      description: parts.join(''),
+    };
+  }
+
+  const place = `${CITY}${district}`;
+  const parts = [`${label}位於${place}${address}（吸煙區）。`];
   if (hours) parts.push(`開放時間：${hours}。`);
   if (spot) parts.push(`位置：${spot}。`);
   if (other) parts.push(`${other}。`);
   parts.push('提供地圖位置、步行時間與 Google Maps 導航。');
 
   return {
-    title: `${label}｜${place}｜${SITE_NAME}`,
+    title: `${label}｜${place}｜${SITE_NAME.zh}`,
     description: parts.join('').replace(/。。/g, '。'),
   };
 }

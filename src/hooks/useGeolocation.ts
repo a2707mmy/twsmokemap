@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { DICT } from '../i18n/dict';
+import type { Lang } from '../i18n/lang';
 import { TAIPEI_CENTER } from '../lib/config';
 import type { LatLng } from '../lib/types';
 
@@ -7,7 +9,8 @@ export type GeoStatus = 'idle' | 'prompt' | 'locating' | 'granted' | 'denied' | 
 /**
  * 取得使用者定位。拒絕或失敗時 fallback 到台北市中心，並提供清楚的錯誤訊息。
  */
-export function useGeolocation() {
+export function useGeolocation(lang: Lang = 'zh') {
+  const msg = DICT[lang].geo;
   const [center, setCenter] = useState<LatLng>(TAIPEI_CENTER);
   // 真正定位成功取得的使用者位置；未定位 / 失敗時為 null（地圖不畫「你的位置」藍點，
   // 避免把台北市中心 fallback 誤顯示成使用者所在處）
@@ -21,7 +24,7 @@ export function useGeolocation() {
   const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setStatus('unavailable');
-      setMessage('此裝置或瀏覽器不支援定位功能。');
+      setMessage(msg.unsupported);
       setCenter(TAIPEI_CENTER);
       setUserLocation(null);
       return;
@@ -56,13 +59,13 @@ export function useGeolocation() {
       setUserLocation(null);
       if (err.code === err.PERMISSION_DENIED) {
         setStatus('denied');
-        setMessage('尚未允許位置權限，已改以台北市中心顯示。');
+        setMessage(msg.denied);
       } else if (err.code === err.POSITION_UNAVAILABLE) {
         setStatus('unavailable');
-        setMessage('暫時無法取得位置（裝置定位服務可能未開啟）。已改以台北市中心顯示。');
+        setMessage(msg.unavailable);
       } else {
         setStatus('unavailable');
-        setMessage('定位逾時，請再試一次。已改以台北市中心顯示。');
+        setMessage(msg.timeout);
       }
     };
 
@@ -71,7 +74,7 @@ export function useGeolocation() {
       timeout: 10000,
       maximumAge: 60000,
     });
-  }, []);
+  }, [msg]);
 
   /**
    * 進頁面時呼叫：已授權就直接定位；尚未詢問過則不直接跳出系統詢問，
@@ -89,7 +92,7 @@ export function useGeolocation() {
         locate();
       } else if (perm?.state === 'denied') {
         setStatus('denied');
-        setMessage('尚未允許位置權限，已改以台北市中心顯示。');
+        setMessage(msg.denied);
       } else {
         setStatus('prompt');
       }
@@ -97,7 +100,7 @@ export function useGeolocation() {
       // 不支援 Permissions API（舊版 iOS 等）：顯示說明卡，由使用者按下後再詢問
       setStatus('prompt');
     }
-  }, [locate]);
+  }, [locate, msg]);
 
   return { center, userLocation, status, message, locateTick, locate, autoLocate, setCenter };
 }
