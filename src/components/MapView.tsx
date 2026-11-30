@@ -252,6 +252,7 @@ function SchematicMap({
         const { x, y } = project(pickedPoint, center);
         return (
           <span
+            data-testid="picked-point"
             className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full border-2 border-white bg-smell shadow"
             style={{ left: `${x}%`, top: `${y}%` }}
           />

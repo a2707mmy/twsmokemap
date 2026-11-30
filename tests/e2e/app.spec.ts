@@ -221,6 +221,25 @@ test.describe('我的位置全站共用', () => {
     expect(await geoCalls(page)).toBe(1);
   });
 
+  test('回報頁的回報點預設放在使用者位置（與藍點重疊）', async ({ page }) => {
+    const pos = (testId: string) =>
+      page.getByTestId(testId).evaluate((el) => {
+        const s = (el as HTMLElement).style;
+        return `${s.left},${s.top}`;
+      });
+    // 直接進回報頁：定位完成後回報點要在使用者位置
+    await page.goto('/report');
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    await expect.poll(() => pos('picked-point')).toBe(await pos('user-location'));
+
+    // 從找吸菸區切過來（已定位）：回報點也在使用者位置
+    await page.goto('/');
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    await page.getByRole('link', { name: '回報煙味' }).click();
+    await expect(page.getByTestId('user-location')).toBeVisible();
+    await expect.poll(() => pos('picked-point')).toBe(await pos('user-location'));
+  });
+
   test('在任一頁重新定位，其他頁也用新位置', async ({ page }) => {
     await page.goto('/report');
     await expect(page.getByTestId('user-location')).toBeVisible();

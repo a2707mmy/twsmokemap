@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { DICT } from '../i18n/dict';
 import type { Lang } from '../i18n/lang';
 import { TAIPEI_CENTER } from '../lib/config';
@@ -55,12 +55,15 @@ export function useGeolocation(lang: Lang = 'zh') {
   // 已經定位過：新頁面的地圖直接從使用者位置開始
   const [center, setCenter] = useState<LatLng>(() => shared.userLocation ?? TAIPEI_CENTER);
 
-  // 定位成功（含在其他頁面按下的定位）→ 地圖中心移到使用者位置
-  useEffect(() => {
-    if (geo.tick > 0 && geo.userLocation) setCenter(geo.userLocation);
-    // 只在「新的一次定位成功」時觸發
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geo.tick]);
+  // 定位成功（tick 改變）→ 地圖中心移到使用者位置。
+  // 必須在「同一次 render」就更新 center（React「依變化調整 state」的寫法），不能用 useEffect：
+  // 用 effect 會晚一次 render，期間 locateTick 已變但 center 還是舊值，
+  // 回報頁會把回報點放在舊中心、地圖也會平移到舊中心。
+  const [seenTick, setSeenTick] = useState(shared.tick);
+  if (geo.tick !== seenTick) {
+    setSeenTick(geo.tick);
+    if (geo.userLocation) setCenter(geo.userLocation);
+  }
 
   const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
