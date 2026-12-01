@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { Dict } from '../../i18n/dict';
 import type { Lang } from '../../i18n/lang';
 import { distanceMeters } from '../../lib/geo';
@@ -28,9 +29,14 @@ const BADGE_W = 34;
 const BADGE_H = 18;
 const BADGE_GAP = 2;
 const FRAME_PAD = 3;
-const ZOOMS = [0.45, 0.6, 0.75, 0.9, 1.1, 1.4];
+/** 縮放範圍（連續縮放：兩指捏合、觸控板捏合、Ctrl+滾輪、＋／－按鈕） */
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2;
+/** ＋／－按鈕每按一次的倍率 */
+const ZOOM_STEP = 1.3;
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 /** 預設縮放：手機 0.75（多看幾站）、桌機 0.9 */
-const defaultZoom = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 3);
+const defaultZoom = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 0.75 : 0.9);
 /** 附近吸菸區處數的綠色圓點（站號方塊右上角） */
 const BUBBLE_R = 9;
 const BRAND = '#0b7575';
@@ -110,8 +116,10 @@ function roundedPath(pts: Pt[]): string {
 
 export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [zoomIdx, setZoomIdx] = useState(defaultZoom);
-  const zoom = ZOOMS[zoomIdx];
+  const [zoom, setZoom] = useState(defaultZoom);
+  /** 手勢處理用（事件監聽器只註冊一次，要讀最新值） */
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
   const [selected, setSelected] = useState<string | null>(null);
   const [q, setQ] = useState('');
 
@@ -252,13 +260,114 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout]);
 
-  const changeZoom = (next: number) => {
+  /**
+   * 縮放到 z，並讓內容座標 anchor（未縮放的 SVG 座標）停在捲動區裡的 screen 位置。
+   * flushSync：先讓 SVG 換成新尺寸，再設定捲動位置，畫面才不會跳動。
+   */
+  const applyZoom = (z: number, anchor: Pt, screen: Pt) => {
     const el = scrollRef.current;
-    if (!el || next < 0 || next >= ZOOMS.length) return;
-    const c = { x: (el.scrollLeft + el.clientWidth / 2) / zoom, y: (el.scrollTop + el.clientHeight / 2) / zoom };
-    setZoomIdx(next);
-    requestAnimationFrame(() => scrollTo(c, ZOOMS[next]));
+    if (!el) return;
+    const nz = clampZoom(z);
+    flushSync(() => setZoom(nz));
+    zoomRef.current = nz;
+    el.scrollLeft = anchor.x * nz - screen.x;
+    el.scrollTop = anchor.y * nz - screen.y;
   };
+  const applyZoomRef = useRef(applyZoom);
+  applyZoomRef.current = applyZoom;
+
+  /** ＋／－按鈕：以畫面中心縮放 */
+  const zoomBy = (factor: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const screen = { x: el.clientWidth / 2, y: el.clientHeight / 2 };
+    const z = zoomRef.current;
+    applyZoom(z * factor, { x: (el.scrollLeft + screen.x) / z, y: (el.scrollTop + screen.y) / z }, screen);
+  };
+
+  // ── 手勢縮放：兩指捏合（手機）、觸控板捏合／Ctrl+滾輪（電腦） ──
+  // 捲動區設了 touch-action: pan-x pan-y，瀏覽器不會把捏合當成整頁縮放，改由這裡處理；
+  // 縮放以兩指中點為中心，手指移動時圖也跟著走。單指拖曳仍是原生捲動。
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const local = (x: number, y: number): Pt => {
+      const r = el.getBoundingClientRect();
+      return { x: x - r.left, y: y - r.top };
+    };
+    const contentAt = (screen: Pt): Pt => {
+      const z = zoomRef.current;
+      return { x: (el.scrollLeft + screen.x) / z, y: (el.scrollTop + screen.y) / z };
+    };
+    const two = (t: TouchList) => {
+      const a = t[0];
+      const b = t[1];
+      return {
+        dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        mid: local((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2),
+      };
+    };
+
+    let pinch: { dist: number; zoom: number; anchor: Pt } | null = null;
+    // 每個畫面更新只套用一次（touchmove 觸發頻率可能比螢幕更新還高）
+    let frame = 0;
+    let pending: (() => void) | null = null;
+    const schedule = (fn: () => void) => {
+      pending = fn;
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const run = pending;
+          pending = null;
+          run?.();
+        });
+      }
+    };
+
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return;
+      e.preventDefault();
+      const { dist, mid } = two(e.touches);
+      pinch = { dist: Math.max(dist, 1), zoom: zoomRef.current, anchor: contentAt(mid) };
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const { dist, mid } = two(e.touches);
+      const p = pinch;
+      schedule(() => applyZoomRef.current((p.zoom * dist) / p.dist, p.anchor, mid));
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+    };
+    // iOS Safari 的整頁縮放手勢事件
+    const onGesture = (e: Event) => e.preventDefault();
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return; // 觸控板捏合會以 Ctrl+滾輪 送出；一般滾輪照常捲動
+      e.preventDefault();
+      const screen = local(e.clientX, e.clientY);
+      const anchor = contentAt(screen);
+      applyZoomRef.current(zoomRef.current * Math.exp(-e.deltaY * 0.01), anchor, screen);
+    };
+
+    el.addEventListener('touchstart', onStart, { passive: false });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    el.addEventListener('gesturestart', onGesture);
+    el.addEventListener('gesturechange', onGesture);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+      el.removeEventListener('gesturestart', onGesture);
+      el.removeEventListener('gesturechange', onGesture);
+      el.removeEventListener('wheel', onWheel);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   // ── 搜尋：列出符合的車站，選了就跳到車站頁（或在圖上標出） ──
   const matches = useMemo(() => {
@@ -304,6 +413,175 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [selected]);
+
+  // SVG 內容與縮放無關，記住結果：縮放時只更新外層 <svg> 的尺寸，手勢才會順
+  const svgContent = useMemo(
+    () => (
+      <>
+                {/* 路線 */}
+                {layout.paths.map((l) => (
+                  <path
+                    key={l.id}
+                    d={l.d}
+                    fill="none"
+                    stroke={l.color}
+                    strokeWidth={LINE_W}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                ))}
+    
+                {/* 車站：站號方塊＋站名 */}
+                {stations.map((s) => {
+                  const p = layout.pos.get(s.slug);
+                  if (!p) return null;
+                  const place = labels.get(s.slug)!;
+                  const list = codes.get(s.slug) ?? [];
+                  const has = withPage.has(s.slug);
+                  const label = mapLabel(s.name, lang);
+                  const box = badgeBox(s.slug);
+                  const inter = list.length > 1;
+                  const node = (
+                    <>
+                      {/* 點擊範圍比方塊大，手機好點 */}
+                      <rect
+                        x={box.x0 - 8}
+                        y={box.y0 - 8}
+                        width={box.x1 - box.x0 + 16}
+                        height={box.y1 - box.y0 + 16}
+                        fill="transparent"
+                      />
+                      {selected === s.slug && (
+                        <rect
+                          x={box.x0 - 6}
+                          y={box.y0 - 6}
+                          width={box.x1 - box.x0 + 12}
+                          height={box.y1 - box.y0 + 12}
+                          rx={8}
+                          fill="none"
+                          stroke="#0f172a"
+                          strokeWidth={2}
+                          strokeDasharray="4 3"
+                        />
+                      )}
+                      <g opacity={has ? 1 : 0.75}>
+                        {inter && (
+                          <rect
+                            x={box.x0}
+                            y={box.y0}
+                            width={box.x1 - box.x0}
+                            height={box.y1 - box.y0}
+                            rx={6}
+                            fill="#1e293b"
+                          />
+                        )}
+                        {list.map(({ line, code }, i) => {
+                          const bx = box.x0 + (inter ? FRAME_PAD : 0) + i * (BADGE_W + BADGE_GAP);
+                          const by = box.y0 + (inter ? FRAME_PAD : 0);
+                          return (
+                            <g key={line.id}>
+                              <rect
+                                x={bx}
+                                y={by}
+                                width={BADGE_W}
+                                height={BADGE_H}
+                                rx={4}
+                                fill="#ffffff"
+                                stroke={line.color}
+                                strokeWidth={2.5}
+                              />
+                              <text
+                                x={bx + BADGE_W / 2}
+                                y={by + BADGE_H / 2 + 0.5}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fontSize={10}
+                                fontWeight={800}
+                                fill={line.color === '#f5d000' ? '#8a6d00' : line.color}
+                              >
+                                {code}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </g>
+                      {/* 附近吸菸區處數 */}
+                      {has && (
+                        <g>
+                          <circle
+                            cx={box.x1 + 1}
+                            cy={box.y0 - 1}
+                            r={BUBBLE_R}
+                            fill={BRAND}
+                            stroke="#ffffff"
+                            strokeWidth={2}
+                          />
+                          <text
+                            x={box.x1 + 1}
+                            y={box.y0 - 0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={10}
+                            fontWeight={800}
+                            fill="#ffffff"
+                          >
+                            {withPage.get(s.slug)!.length}
+                          </text>
+                        </g>
+                      )}
+                      <text
+                        x={place.x}
+                        y={place.y}
+                        textAnchor={place.anchor}
+                        dominantBaseline={place.baseline}
+                        fontSize={has ? 14 : 13}
+                        fontWeight={has ? 800 : 500}
+                        fill={has ? '#0f172a' : '#94a3b8'}
+                        stroke="#ffffff"
+                        strokeWidth={4}
+                        paintOrder="stroke"
+                        strokeLinejoin="round"
+                      >
+                        {label}
+                      </text>
+                    </>
+                  );
+                  return has ? (
+                    <a
+                      key={s.slug}
+                      href={stationPath(s.slug, lang)}
+                      onClick={(e) => {
+                        if (!isPlainClick(e)) return;
+                        e.preventDefault();
+                        onNavigate(stationPath(s.slug, lang));
+                      }}
+                      aria-label={`${label}：${t.stations.countNearby(withPage.get(s.slug)!.length)}`}
+                      className="cursor-pointer"
+                    >
+                      {node}
+                    </a>
+                  ) : (
+                    <g
+                      key={s.slug}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${label}：${t.stations.legendNone}`}
+                      className="cursor-pointer"
+                      onClick={() => setSelected(s.slug)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') setSelected(s.slug);
+                      }}
+                    >
+                      {node}
+                    </g>
+                  );
+                })}
+      </>
+    ),
+    // badgeBox 只依賴 layout 與 codes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [layout, labels, codes, withPage, selected, lang, t, onNavigate],
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -370,7 +648,12 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
 
       {/* 路線圖（可拖曳捲動、縮放） */}
       <div className="relative min-h-0 flex-1">
-        <div ref={scrollRef} className="absolute inset-0 overflow-auto bg-white" data-testid="mrt-map">
+        <div
+          ref={scrollRef}
+          className="absolute inset-0 overflow-auto overscroll-contain bg-white"
+          style={{ touchAction: 'pan-x pan-y' }}
+          data-testid="mrt-map"
+        >
           <svg
             width={layout.width * zoom}
             height={layout.height * zoom}
@@ -379,164 +662,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
             aria-label={t.stations.mapTitle}
             className="block select-none"
           >
-            {/* 路線 */}
-            {layout.paths.map((l) => (
-              <path
-                key={l.id}
-                d={l.d}
-                fill="none"
-                stroke={l.color}
-                strokeWidth={LINE_W}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
-
-            {/* 車站：站號方塊＋站名 */}
-            {stations.map((s) => {
-              const p = layout.pos.get(s.slug);
-              if (!p) return null;
-              const place = labels.get(s.slug)!;
-              const list = codes.get(s.slug) ?? [];
-              const has = withPage.has(s.slug);
-              const label = mapLabel(s.name, lang);
-              const box = badgeBox(s.slug);
-              const inter = list.length > 1;
-              const node = (
-                <>
-                  {/* 點擊範圍比方塊大，手機好點 */}
-                  <rect
-                    x={box.x0 - 8}
-                    y={box.y0 - 8}
-                    width={box.x1 - box.x0 + 16}
-                    height={box.y1 - box.y0 + 16}
-                    fill="transparent"
-                  />
-                  {selected === s.slug && (
-                    <rect
-                      x={box.x0 - 6}
-                      y={box.y0 - 6}
-                      width={box.x1 - box.x0 + 12}
-                      height={box.y1 - box.y0 + 12}
-                      rx={8}
-                      fill="none"
-                      stroke="#0f172a"
-                      strokeWidth={2}
-                      strokeDasharray="4 3"
-                    />
-                  )}
-                  <g opacity={has ? 1 : 0.75}>
-                    {inter && (
-                      <rect
-                        x={box.x0}
-                        y={box.y0}
-                        width={box.x1 - box.x0}
-                        height={box.y1 - box.y0}
-                        rx={6}
-                        fill="#1e293b"
-                      />
-                    )}
-                    {list.map(({ line, code }, i) => {
-                      const bx = box.x0 + (inter ? FRAME_PAD : 0) + i * (BADGE_W + BADGE_GAP);
-                      const by = box.y0 + (inter ? FRAME_PAD : 0);
-                      return (
-                        <g key={line.id}>
-                          <rect
-                            x={bx}
-                            y={by}
-                            width={BADGE_W}
-                            height={BADGE_H}
-                            rx={4}
-                            fill="#ffffff"
-                            stroke={line.color}
-                            strokeWidth={2.5}
-                          />
-                          <text
-                            x={bx + BADGE_W / 2}
-                            y={by + BADGE_H / 2 + 0.5}
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            fontSize={10}
-                            fontWeight={800}
-                            fill={line.color === '#f5d000' ? '#8a6d00' : line.color}
-                          >
-                            {code}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </g>
-                  {/* 附近吸菸區處數 */}
-                  {has && (
-                    <g>
-                      <circle
-                        cx={box.x1 + 1}
-                        cy={box.y0 - 1}
-                        r={BUBBLE_R}
-                        fill={BRAND}
-                        stroke="#ffffff"
-                        strokeWidth={2}
-                      />
-                      <text
-                        x={box.x1 + 1}
-                        y={box.y0 - 0.5}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize={10}
-                        fontWeight={800}
-                        fill="#ffffff"
-                      >
-                        {withPage.get(s.slug)!.length}
-                      </text>
-                    </g>
-                  )}
-                  <text
-                    x={place.x}
-                    y={place.y}
-                    textAnchor={place.anchor}
-                    dominantBaseline={place.baseline}
-                    fontSize={has ? 14 : 13}
-                    fontWeight={has ? 800 : 500}
-                    fill={has ? '#0f172a' : '#94a3b8'}
-                    stroke="#ffffff"
-                    strokeWidth={4}
-                    paintOrder="stroke"
-                    strokeLinejoin="round"
-                  >
-                    {label}
-                  </text>
-                </>
-              );
-              return has ? (
-                <a
-                  key={s.slug}
-                  href={stationPath(s.slug, lang)}
-                  onClick={(e) => {
-                    if (!isPlainClick(e)) return;
-                    e.preventDefault();
-                    onNavigate(stationPath(s.slug, lang));
-                  }}
-                  aria-label={`${label}：${t.stations.countNearby(withPage.get(s.slug)!.length)}`}
-                  className="cursor-pointer"
-                >
-                  {node}
-                </a>
-              ) : (
-                <g
-                  key={s.slug}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${label}：${t.stations.legendNone}`}
-                  className="cursor-pointer"
-                  onClick={() => setSelected(s.slug)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setSelected(s.slug);
-                  }}
-                >
-                  {node}
-                </g>
-              );
-            })}
+            {svgContent}
           </svg>
         </div>
 
@@ -544,8 +670,8 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
         <div className="absolute bottom-3 right-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-200">
           <button
             type="button"
-            onClick={() => changeZoom(zoomIdx + 1)}
-            disabled={zoomIdx === ZOOMS.length - 1}
+            onClick={() => zoomBy(ZOOM_STEP)}
+            disabled={zoom >= MAX_ZOOM - 1e-6}
             aria-label={t.stations.zoomIn}
             className="h-10 w-10 text-xl text-slate-700 hover:bg-slate-50 disabled:text-slate-300"
           >
@@ -553,8 +679,8 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
           </button>
           <button
             type="button"
-            onClick={() => changeZoom(zoomIdx - 1)}
-            disabled={zoomIdx === 0}
+            onClick={() => zoomBy(1 / ZOOM_STEP)}
+            disabled={zoom <= MIN_ZOOM + 1e-6}
             aria-label={t.stations.zoomOut}
             className="h-10 w-10 border-t border-slate-200 text-xl text-slate-700 hover:bg-slate-50 disabled:text-slate-300"
           >

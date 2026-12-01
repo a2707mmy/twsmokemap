@@ -430,12 +430,79 @@ test.describe('用捷運找（路線圖）', () => {
     await expect(page.getByText('找不到符合的車站。')).toBeVisible();
   });
 
-  test('可以縮放路線圖', async ({ page }) => {
+  test('可以用按鈕縮放路線圖', async ({ page }) => {
     await page.goto('/stations');
     const svg = page.getByTestId('mrt-map').locator('svg');
     const before = Number(await svg.getAttribute('width'));
     await page.getByRole('button', { name: '放大' }).click();
     expect(Number(await svg.getAttribute('width'))).toBeGreaterThan(before);
+    await page.getByRole('button', { name: '縮小' }).click();
+    await page.getByRole('button', { name: '縮小' }).click();
+    expect(Number(await svg.getAttribute('width'))).toBeLessThan(before);
+  });
+
+  test('手機：兩指捏合縮放路線圖，以兩指中點為中心', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', '觸控手勢只在手機版測');
+    await page.goto('/stations');
+    const svg = page.getByTestId('mrt-map').locator('svg');
+    const before = Number(await svg.getAttribute('width'));
+
+    // 捏合：兩指從相距 80px 張開到 160px（放大 2 倍），回傳縮放前後兩指中點下的內容座標
+    const result = await page.evaluate(async () => {
+      const el = document.querySelector('[data-testid="mrt-map"]') as HTMLElement;
+      const svgEl = el.querySelector('svg') as SVGSVGElement;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const zoomOf = () => svgEl.width.baseVal.value / svgEl.viewBox.baseVal.width;
+      const under = () => ({
+        x: (el.scrollLeft + (cx - r.left)) / zoomOf(),
+        y: (el.scrollTop + (cy - r.top)) / zoomOf(),
+      });
+      const touch = (id: number, x: number) =>
+        new Touch({ identifier: id, target: el, clientX: x, clientY: cy });
+      const fire = (type: string, half: number | null) => {
+        const list = half === null ? [] : [touch(1, cx - half), touch(2, cx + half)];
+        el.dispatchEvent(
+          new TouchEvent(type, {
+            touches: list,
+            targetTouches: list,
+            changedTouches: list.length ? list : [touch(1, cx)],
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      };
+      const startPoint = under();
+      fire('touchstart', 40);
+      fire('touchmove', 60);
+      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+      fire('touchmove', 80);
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(null))));
+      fire('touchend', null);
+      return { startPoint, endPoint: under() };
+    });
+
+    const after = Number(await svg.getAttribute('width'));
+    expect(after / before).toBeGreaterThan(1.9);
+    expect(after / before).toBeLessThan(2.1);
+    // 兩指中點下的那一點，縮放後仍在原處（容許 2px 誤差）
+    expect(Math.abs(result.endPoint.x - result.startPoint.x)).toBeLessThan(2);
+    expect(Math.abs(result.endPoint.y - result.startPoint.y)).toBeLessThan(2);
+  });
+
+  test('電腦：Ctrl＋滾輪（觸控板捏合）縮放路線圖', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '只在桌機版測');
+    await page.goto('/stations');
+    const map = page.getByTestId('mrt-map');
+    const svg = map.locator('svg');
+    const before = Number(await svg.getAttribute('width'));
+    const box = (await map.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up('Control');
+    await expect.poll(async () => Number(await svg.getAttribute('width'))).toBeGreaterThan(before);
   });
 
   test('日文路線圖與車站頁', async ({ page }) => {
