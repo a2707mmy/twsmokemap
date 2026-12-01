@@ -12,7 +12,7 @@ import ContactView from './features/contact/ContactView';
 import StationsView from './features/stations/StationsView';
 
 /** 主要功能：常駐在頁首 */
-const PRIMARY: Tab[] = ['stations', 'find', 'report'];
+const PRIMARY: Tab[] = ['find', 'stations', 'report'];
 /** 次要頁面：收在選單裡，需要的人再展開 */
 const SECONDARY: { key: Tab; icon: string }[] = [
   { key: 'rules', icon: '📋' },

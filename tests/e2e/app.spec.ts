@@ -379,10 +379,10 @@ test.describe('定位誤差圈', () => {
 });
 
 test.describe('用捷運找（路線圖）', () => {
-  test('頁首三個頁簽：用捷運找、用地圖找、回報煙味', async ({ page }) => {
+  test('頁首三個頁簽：用地圖找、用捷運找、回報煙味；進站預設用地圖找', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: '主要功能' });
-    await expect(nav.getByRole('link')).toHaveText(['用捷運找', '用地圖找', '回報煙味']);
+    await expect(nav.getByRole('link')).toHaveText(['用地圖找', '用捷運找', '回報煙味']);
     await expect(nav.getByRole('link', { name: '用地圖找' })).toHaveAttribute('aria-current', 'page');
   });
 
