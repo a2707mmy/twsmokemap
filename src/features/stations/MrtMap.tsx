@@ -3,6 +3,7 @@ import type { Dict } from '../../i18n/dict';
 import type { Lang } from '../../i18n/lang';
 import { distanceMeters } from '../../lib/geo';
 import { linesByStation, MRT_LINES, resolveStation } from '../../lib/mrtLines';
+import { routeOctilinear, SCHEMATIC_POS, stationCodes } from '../../lib/mrtSchematic';
 import { stationPath } from '../../lib/routes';
 import type { MrtStation, NearbyArea } from '../../lib/stations';
 import type { SmokingArea } from '../../lib/types';
@@ -17,15 +18,22 @@ interface Props {
   onNavigate: (path: string) => void;
 }
 
-// ── 版面：以台北車站為中心的「魚眼」投影 ─────────────────────
-// 用真實座標保留相對位置，但距離取 r^P：市中心（車站密集）放大、郊區壓縮，
-// 效果接近官方簡化路線圖，又不必逐站手排。
-const FISHEYE = 0.6;
-/** 投影後 1 單位對應的像素 */
-const UNIT = 185;
-const PAD = 90;
-const ZOOMS = [0.5, 0.7, 0.85, 1, 1.3, 1.7];
-const FONT = 13;
+// ── 版面常數（px） ─────────────────────────────────────────
+/** 格線 1 格的像素（站與站多半相距 1.5 格） */
+const UNIT = 46;
+const PAD = 110;
+const LINE_W = 8;
+const CORNER_R = 16;
+const BADGE_W = 34;
+const BADGE_H = 18;
+const BADGE_GAP = 2;
+const FRAME_PAD = 3;
+const ZOOMS = [0.45, 0.6, 0.75, 0.9, 1.1, 1.4];
+/** 預設縮放：手機 0.75（多看幾站）、桌機 0.9 */
+const defaultZoom = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 3);
+/** 附近吸菸區處數的綠色圓點（站號方塊右上角） */
+const BUBBLE_R = 9;
+const BRAND = '#0b7575';
 
 type Anchor = 'start' | 'middle' | 'end';
 type Baseline = 'central' | 'auto' | 'hanging';
@@ -41,19 +49,10 @@ interface Box {
   x1: number;
   y1: number;
 }
-
-/** 估算文字寬度：中日文字約一個字高，英數約 0.6 */
-const textWidth = (s: string) =>
-  [...s].reduce((w, ch) => w + (/[\u0000-ÿ]/.test(ch) ? FONT * 0.62 : FONT), 0) + 4;
-
-function labelBox(p: LabelPlace, w: number): Box {
-  const x0 = p.anchor === 'start' ? p.x : p.anchor === 'end' ? p.x - w : p.x - w / 2;
-  const h = FONT + 3;
-  const y0 = p.baseline === 'central' ? p.y - h / 2 : p.baseline === 'hanging' ? p.y : p.y - h * 0.85;
-  return { x0, y0, x1: x0 + w, y1: y0 + h };
+interface Pt {
+  x: number;
+  y: number;
 }
-
-const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** 路線圖上的站名：去掉「站」（台北車站保留全名；日文為「台北駅」） */
 function mapLabel(name: string, lang: Lang): string {
@@ -69,152 +68,173 @@ const normalizeQuery = (s: string) => normalize(s).replace(/(車站|站|駅)$/, 
 const isPlainClick = (e: MouseEvent) =>
   !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
 
-interface Pt {
-  x: number;
-  y: number;
+/** 估算文字寬度：中日文字約一個字高，英數約 0.6 */
+const textWidth = (s: string, font: number) =>
+  [...s].reduce((w, ch) => w + (/[\u0000-ÿ]/.test(ch) ? font * 0.62 : font), 0) + 4;
+
+function labelBox(p: LabelPlace, w: number, font: number): Box {
+  const x0 = p.anchor === 'start' ? p.x : p.anchor === 'end' ? p.x - w : p.x - w / 2;
+  const h = font + 3;
+  const y0 = p.baseline === 'central' ? p.y - h / 2 : p.baseline === 'hanging' ? p.y : p.y - h * 0.85;
+  return { x0, y0, x1: x0 + w, y1: y0 + h };
+}
+
+const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const inside = (p: Pt, b: Box) => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1;
+
+/** 折線轉成轉角為圓弧的 SVG path（像官方路網圖的線條） */
+function roundedPath(pts: Pt[]): string {
+  if (pts.length < 2) return '';
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i];
+    const a = pts[i - 1];
+    const b = pts[i + 1];
+    const la = Math.hypot(p.x - a.x, p.y - a.y);
+    const lb = Math.hypot(b.x - p.x, b.y - p.y);
+    const ux = (p.x - a.x) / la;
+    const uy = (p.y - a.y) / la;
+    const vx = (b.x - p.x) / lb;
+    const vy = (b.y - p.y) / lb;
+    if (Math.abs(ux * vy - uy * vx) < 1e-6) {
+      d += ` L${p.x.toFixed(1)},${p.y.toFixed(1)}`; // 直線上的點，不需轉角
+      continue;
+    }
+    const r = Math.min(CORNER_R, la / 2, lb / 2);
+    d += ` L${(p.x - ux * r).toFixed(1)},${(p.y - uy * r).toFixed(1)}`;
+    d += ` Q${p.x.toFixed(1)},${p.y.toFixed(1)} ${(p.x + vx * r).toFixed(1)},${(p.y + vy * r).toFixed(1)}`;
+  }
+  const last = pts[pts.length - 1];
+  return d + ` L${last.x.toFixed(1)},${last.y.toFixed(1)}`;
 }
 
 export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [zoomIdx, setZoomIdx] = useState(2);
+  const [zoomIdx, setZoomIdx] = useState(defaultZoom);
   const zoom = ZOOMS[zoomIdx];
   const [selected, setSelected] = useState<string | null>(null);
   const [q, setQ] = useState('');
 
-  // ── 投影與畫布大小 ──
+  const codes = useMemo(() => stationCodes(stations), [stations]);
+  const stationLines = useMemo(() => linesByStation(stations), [stations]);
+
+  // ── 版面：格線座標 → 像素；路線（含轉角圓弧） ──
   const layout = useMemo(() => {
-    const center = stations.find((s) => s.name === '台北車站') ?? stations[0];
-    const cosLat = Math.cos((center.lat * Math.PI) / 180);
-    const raw = new Map<string, Pt>();
-    for (const s of stations) {
-      const dx = (s.lng - center.lng) * 111.32 * cosLat;
-      const dy = (center.lat - s.lat) * 110.57;
-      const r = Math.hypot(dx, dy);
-      const k = r === 0 ? 0 : r ** FISHEYE / r;
-      raw.set(s.slug, { x: dx * k * UNIT, y: dy * k * UNIT });
+    const keyOf = new Map<string, string>(); // slug → SCHEMATIC_POS 的站名
+    for (const key of Object.keys(SCHEMATIC_POS)) {
+      const st = resolveStation(key, stations);
+      if (st) keyOf.set(st.slug, key);
     }
-    const xs = [...raw.values()].map((p) => p.x);
-    const ys = [...raw.values()].map((p) => p.y);
-    const minX = Math.min(...xs) - PAD;
-    const minY = Math.min(...ys) - PAD;
+    const xs = Object.values(SCHEMATIC_POS).map((p) => p[0]);
+    const ys = Object.values(SCHEMATIC_POS).map((p) => p[1]);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+    const toPx = ([x, y]: [number, number]): Pt => ({ x: (x - minX) * UNIT + PAD, y: (y - minY) * UNIT + PAD });
+
     const pos = new Map<string, Pt>();
-    raw.forEach((p, k) => pos.set(k, { x: p.x - minX, y: p.y - minY }));
+    keyOf.forEach((key, slug) => pos.set(slug, toPx(SCHEMATIC_POS[key])));
+
+    const paths: { id: string; color: string; d: string; pts: Pt[] }[] = [];
+    for (const line of MRT_LINES) {
+      line.segments.forEach((seg, i) => {
+        const grid = seg.map((k) => SCHEMATIC_POS[k]).filter(Boolean);
+        const full: [number, number][] = [grid[0]];
+        for (let j = 1; j < grid.length; j++) full.push(...routeOctilinear(grid[j - 1], grid[j]));
+        const pts = full.map(toPx);
+        paths.push({ id: `${line.id}-${i}`, color: line.color, d: roundedPath(pts), pts });
+      });
+    }
+
+    const centerSlug = resolveStation('台北車站', stations)?.slug ?? stations[0].slug;
     return {
       pos,
-      width: Math.max(...xs) - minX + PAD,
-      height: Math.max(...ys) - minY + PAD,
-      centerSlug: center.slug,
+      paths,
+      width: (Math.max(...xs) - minX) * UNIT + PAD * 2,
+      height: (Math.max(...ys) - minY) * UNIT + PAD * 2,
+      centerSlug,
     };
   }, [stations]);
 
-  // ── 路線折線與站名擺放方向 ──
-  const { polylines, labelDir } = useMemo(() => {
-    const polylines: { id: string; color: string; points: string }[] = [];
-    const neighbors = new Map<string, Pt[]>();
-    for (const line of MRT_LINES) {
-      line.segments.forEach((seg, i) => {
-        const pts = seg
-          .map((key) => resolveStation(key, stations))
-          .filter((s): s is MrtStation => !!s)
-          .map((s) => ({ slug: s.slug, p: layout.pos.get(s.slug)! }));
-        polylines.push({
-          id: `${line.id}-${i}`,
-          color: line.color,
-          points: pts.map(({ p }) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
-        });
-        pts.forEach(({ slug }, j) => {
-          const list = neighbors.get(slug) ?? [];
-          if (j > 0) list.push(pts[j - 1].p);
-          if (j < pts.length - 1) list.push(pts[j + 1].p);
-          neighbors.set(slug, list);
-        });
-      });
-    }
-    // 站名放在路線的垂直方向（線往哪走，字就放旁邊），盡量不壓到線
-    const labelDir = new Map<string, Pt>();
-    neighbors.forEach((list, slug) => {
-      const p = layout.pos.get(slug)!;
-      let dx = 0;
-      let dy = 0;
-      for (const n of list) {
-        const len = Math.hypot(n.x - p.x, n.y - p.y) || 1;
-        // 同一方向累加（把指向「後方」的向量翻轉），得到線的走向
-        const ux = (n.x - p.x) / len;
-        const uy = (n.y - p.y) / len;
-        if (ux * dx + uy * dy < 0) {
-          dx -= ux;
-          dy -= uy;
-        } else {
-          dx += ux;
-          dy += uy;
-        }
-      }
-      let nx = -dy;
-      let ny = dx;
-      const len = Math.hypot(nx, ny) || 1;
-      nx /= len;
-      ny /= len;
-      // 優先放右側；線接近水平時放上方
-      if (nx < -0.2 || (Math.abs(nx) <= 0.2 && ny > 0)) {
-        nx = -nx;
-        ny = -ny;
-      }
-      labelDir.set(slug, { x: nx, y: ny });
-    });
-    return { polylines, labelDir };
-  }, [stations, layout]);
+  // ── 站號方塊的大小（轉乘站並排多個） ──
+  const badgeBox = (slug: string): Box => {
+    const p = layout.pos.get(slug)!;
+    const n = codes.get(slug)?.length ?? 1;
+    const w = n * BADGE_W + (n - 1) * BADGE_GAP + (n > 1 ? FRAME_PAD * 2 : 0);
+    const h = BADGE_H + (n > 1 ? FRAME_PAD * 2 : 0);
+    return { x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2 };
+  };
 
-  const stationLines = useMemo(() => linesByStation(stations), [stations]);
-
-  // ── 站名自動避讓：重要的站先擺（附近有吸菸區、轉乘站），每站依序試幾個位置，
-  //    選第一個不壓到其他站名與車站圓點的；都壓到就用路線垂直方向那個。
+  // ── 站名擺放：每站試 8 個方向，用分數選位置——
+  //    壓到其他站名最嚴重、其次壓到站號方塊、再來是壓到路線；重要的站先擺。
   const labels = useMemo(() => {
-    const isInter = (slug: string) => (stationLines.get(slug)?.length ?? 0) > 1;
-    const dots = stations.map((s) => {
-      const p = layout.pos.get(s.slug)!;
-      const r = isInter(s.slug) ? 10 : 7.5;
-      return { slug: s.slug, box: { x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r } };
+    const linePts: Pt[] = [];
+    for (const { pts } of layout.paths) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 5));
+        for (let k = 0; k <= n; k++) linePts.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+      }
+    }
+    // 障礙物：站號方塊（有吸菸區的站連同右上角的處數圓點）
+    const badges = new Map<string, Box>();
+    layout.pos.forEach((_, slug) => {
+      const b = badgeBox(slug);
+      badges.set(slug, withPage.has(slug) ? { ...b, x1: b.x1 + BUBBLE_R, y0: b.y0 - BUBBLE_R } : b);
     });
+
+    const isInter = (slug: string) => (codes.get(slug)?.length ?? 0) > 1;
     const score = (s: MrtStation) => (withPage.has(s.slug) ? 2 : 0) + (isInter(s.slug) ? 1 : 0);
     const placed: Box[] = [];
     const result = new Map<string, LabelPlace>();
-    const D = Math.SQRT1_2;
     for (const s of [...stations].sort((a, b) => score(b) - score(a))) {
-      const p = layout.pos.get(s.slug)!;
-      const off = isInter(s.slug) ? 13 : 10;
-      const dir = labelDir.get(s.slug) ?? { x: 1, y: 0 };
-      const w = textWidth(mapLabel(s.name, lang));
-      const at = (nx: number, ny: number): LabelPlace => ({
-        x: p.x + nx * off,
-        y: p.y + ny * off,
-        anchor: nx > 0.35 ? 'start' : nx < -0.35 ? 'end' : 'middle',
-        baseline: ny > 0.35 ? 'hanging' : ny < -0.35 ? 'auto' : 'central',
-      });
-      const candidates = [
-        at(dir.x, dir.y),
-        at(-dir.x, -dir.y),
-        at(1, 0),
-        at(-1, 0),
-        at(0, -1),
-        at(0, 1),
-        at(D, -D),
-        at(D, D),
-        at(-D, -D),
-        at(-D, D),
+      const p = layout.pos.get(s.slug);
+      if (!p) continue;
+      const bb = badges.get(s.slug)!;
+      const font = withPage.has(s.slug) ? 14 : 13;
+      const w = textWidth(mapLabel(s.name, lang), font);
+      const gx = (bb.x1 - bb.x0) / 2 + 5;
+      const gy = (bb.y1 - bb.y0) / 2 + 3;
+      const candidates: LabelPlace[] = [
+        { x: p.x + gx, y: p.y, anchor: 'start', baseline: 'central' },
+        { x: p.x - gx, y: p.y, anchor: 'end', baseline: 'central' },
+        { x: p.x, y: p.y - gy, anchor: 'middle', baseline: 'auto' },
+        { x: p.x, y: p.y + gy, anchor: 'middle', baseline: 'hanging' },
+        { x: p.x + gx - 6, y: p.y - gy, anchor: 'start', baseline: 'auto' },
+        { x: p.x + gx - 6, y: p.y + gy, anchor: 'start', baseline: 'hanging' },
+        { x: p.x - gx + 6, y: p.y - gy, anchor: 'end', baseline: 'auto' },
+        { x: p.x - gx + 6, y: p.y + gy, anchor: 'end', baseline: 'hanging' },
       ];
-      const free = candidates.find((c) => {
-        const b = labelBox(c, w);
-        return (
-          !placed.some((o) => overlaps(b, o)) &&
-          !dots.some((d) => d.slug !== s.slug && overlaps(b, d.box))
-        );
-      });
-      const chosen = free ?? candidates[0];
-      placed.push(labelBox(chosen, w));
-      result.set(s.slug, chosen);
+      let best = candidates[0];
+      let bestScore = Infinity;
+      for (const [ci, c] of candidates.entries()) {
+        const box = labelBox(c, w, font);
+        let sc = ci >= 4 ? 4 : 0; // 斜角稍微不優先：站名盡量貼在自己的站旁
+        for (const o of placed) if (overlaps(box, o)) sc += 1000;
+        badges.forEach((b, slug) => {
+          if (slug !== s.slug && overlaps(box, b)) sc += 300;
+        });
+        for (const lp of linePts) if (inside(lp, box)) sc += 2;
+        // 站名離別站比離自己還近，會被看成別站的名字
+        const cx = (box.x0 + box.x1) / 2;
+        const cy = (box.y0 + box.y1) / 2;
+        const own = Math.hypot(cx - p.x, cy - p.y);
+        layout.pos.forEach((op, slug) => {
+          if (slug !== s.slug && Math.hypot(cx - op.x, cy - op.y) < own) sc += 400;
+        });
+        if (sc < bestScore) {
+          bestScore = sc;
+          best = c;
+          if (sc === 0) break;
+        }
+      }
+      placed.push(labelBox(best, w, font));
+      result.set(s.slug, best);
     }
     return result;
-  }, [stations, layout, labelDir, stationLines, withPage, lang]);
+    // badgeBox 只依賴 layout 與 codes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stations, layout, codes, withPage, lang]);
 
   // ── 捲動：一開始以台北車站為中心；縮放時維持畫面中心 ──
   const scrollTo = (p: Pt, z: number, smooth = false) => {
@@ -253,7 +273,8 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
       onNavigate(stationPath(s.slug, lang));
     } else {
       setSelected(s.slug);
-      scrollTo(layout.pos.get(s.slug)!, zoom, true);
+      const p = layout.pos.get(s.slug);
+      if (p) scrollTo(p, zoom, true);
     }
   };
 
@@ -268,7 +289,11 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
       if (!best || d < best.d) best = { a, d };
     }
     if (!best) return null;
-    return t.stations.noneInfo(mapLabel(s.name, lang) + (lang === 'ja' ? '駅' : '站'), best.a.name, (best.d / 1000).toFixed(1));
+    return t.stations.noneInfo(
+      mapLabel(s.name, lang) + (lang === 'ja' ? '駅' : '站'),
+      best.a.name,
+      (best.d / 1000).toFixed(1),
+    );
   }, [selected, stations, withPage, areas, lang, t]);
 
   useEffect(() => {
@@ -289,11 +314,16 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
         {/* 圖例（放在說明列，不蓋住路線圖） */}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
           <span className="flex items-center gap-1 font-semibold text-slate-800">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-600 bg-white" />
+            <span
+              className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold text-white"
+              style={{ background: BRAND }}
+            >
+              3
+            </span>
             {t.stations.legendHas}
           </span>
           <span className="flex items-center gap-1 text-slate-400">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-300 bg-slate-200" />
+            <span className="inline-block h-2.5 w-4 rounded-sm border-2 border-slate-300 bg-white" />
             {t.stations.legendNone}
           </span>
         </p>
@@ -350,51 +380,126 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
             className="block select-none"
           >
             {/* 路線 */}
-            {polylines.map((l) => (
-              <polyline
+            {layout.paths.map((l) => (
+              <path
                 key={l.id}
-                points={l.points}
+                d={l.d}
                 fill="none"
                 stroke={l.color}
-                strokeWidth={7}
+                strokeWidth={LINE_W}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             ))}
 
-            {/* 車站 */}
+            {/* 車站：站號方塊＋站名 */}
             {stations.map((s) => {
-              const p = layout.pos.get(s.slug)!;
+              const p = layout.pos.get(s.slug);
+              if (!p) return null;
               const place = labels.get(s.slug)!;
-              const lines = stationLines.get(s.slug) ?? [];
+              const list = codes.get(s.slug) ?? [];
               const has = withPage.has(s.slug);
-              const interchange = lines.length > 1;
               const label = mapLabel(s.name, lang);
+              const box = badgeBox(s.slug);
+              const inter = list.length > 1;
               const node = (
                 <>
-                  {/* 點擊範圍比圓點大，手機好點 */}
-                  <circle cx={p.x} cy={p.y} r={16} fill="transparent" />
-                  {selected === s.slug && (
-                    <circle cx={p.x} cy={p.y} r={15} fill="none" stroke="#0f172a" strokeWidth={2} strokeDasharray="4 3" />
-                  )}
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={interchange ? 8 : 5.5}
-                    fill={has ? '#ffffff' : '#e2e8f0'}
-                    stroke={interchange ? '#1e293b' : lines[0]?.color ?? '#64748b'}
-                    strokeWidth={interchange ? 3 : 3}
+                  {/* 點擊範圍比方塊大，手機好點 */}
+                  <rect
+                    x={box.x0 - 8}
+                    y={box.y0 - 8}
+                    width={box.x1 - box.x0 + 16}
+                    height={box.y1 - box.y0 + 16}
+                    fill="transparent"
                   />
+                  {selected === s.slug && (
+                    <rect
+                      x={box.x0 - 6}
+                      y={box.y0 - 6}
+                      width={box.x1 - box.x0 + 12}
+                      height={box.y1 - box.y0 + 12}
+                      rx={8}
+                      fill="none"
+                      stroke="#0f172a"
+                      strokeWidth={2}
+                      strokeDasharray="4 3"
+                    />
+                  )}
+                  <g opacity={has ? 1 : 0.75}>
+                    {inter && (
+                      <rect
+                        x={box.x0}
+                        y={box.y0}
+                        width={box.x1 - box.x0}
+                        height={box.y1 - box.y0}
+                        rx={6}
+                        fill="#1e293b"
+                      />
+                    )}
+                    {list.map(({ line, code }, i) => {
+                      const bx = box.x0 + (inter ? FRAME_PAD : 0) + i * (BADGE_W + BADGE_GAP);
+                      const by = box.y0 + (inter ? FRAME_PAD : 0);
+                      return (
+                        <g key={line.id}>
+                          <rect
+                            x={bx}
+                            y={by}
+                            width={BADGE_W}
+                            height={BADGE_H}
+                            rx={4}
+                            fill="#ffffff"
+                            stroke={line.color}
+                            strokeWidth={2.5}
+                          />
+                          <text
+                            x={bx + BADGE_W / 2}
+                            y={by + BADGE_H / 2 + 0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={10}
+                            fontWeight={800}
+                            fill={line.color === '#f5d000' ? '#8a6d00' : line.color}
+                          >
+                            {code}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+                  {/* 附近吸菸區處數 */}
+                  {has && (
+                    <g>
+                      <circle
+                        cx={box.x1 + 1}
+                        cy={box.y0 - 1}
+                        r={BUBBLE_R}
+                        fill={BRAND}
+                        stroke="#ffffff"
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={box.x1 + 1}
+                        y={box.y0 - 0.5}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={10}
+                        fontWeight={800}
+                        fill="#ffffff"
+                      >
+                        {withPage.get(s.slug)!.length}
+                      </text>
+                    </g>
+                  )}
                   <text
                     x={place.x}
                     y={place.y}
                     textAnchor={place.anchor}
                     dominantBaseline={place.baseline}
-                    fontSize={FONT}
-                    fontWeight={has ? 700 : 400}
+                    fontSize={has ? 14 : 13}
+                    fontWeight={has ? 800 : 500}
                     fill={has ? '#0f172a' : '#94a3b8'}
                     stroke="#ffffff"
-                    strokeWidth={3.5}
+                    strokeWidth={4}
                     paintOrder="stroke"
                     strokeLinejoin="round"
                   >
@@ -464,11 +569,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
             className="absolute inset-x-3 bottom-3 mr-14 rounded-2xl bg-slate-900/90 p-3 text-sm leading-relaxed text-white shadow-xl"
           >
             {info}
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="ml-2 underline underline-offset-2"
-            >
+            <button type="button" onClick={() => setSelected(null)} className="ml-2 underline underline-offset-2">
               {t.stations.close}
             </button>
           </div>

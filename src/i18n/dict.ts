@@ -30,7 +30,7 @@ const zh = {
     notFound: '找不到這個車站。',
     mapTitle: '用捷運路線圖找吸菸區',
     mapHint: '點選車站，查看附近的吸菸區與最近的出口。',
-    legendHas: '附近有吸菸區',
+    legendHas: '附近有吸菸區（數字為處數）',
     legendNone: '800 公尺內沒有',
     noneInfo: (station: string, name: string, km: string) =>
       `${station}附近 800 公尺內沒有吸菸區。最近的是「${name}」，直線距離約 ${km} 公里。`,
@@ -174,7 +174,7 @@ const ja: Dict = {
     notFound: 'この駅は見つかりませんでした。',
     mapTitle: 'MRT路線図から喫煙所を探す',
     mapHint: '駅をタップすると、周辺の喫煙所と一番近い出口が表示されます。',
-    legendHas: '周辺に喫煙所あり',
+    legendHas: '周辺に喫煙所あり（数字は件数）',
     legendNone: '800m以内になし',
     noneInfo: (station: string, name: string, km: string) =>
       `${station}の周辺800m以内に喫煙所はありません。一番近いのは「${name}」（直線で約${km}km）です。`,
