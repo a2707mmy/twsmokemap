@@ -33,7 +33,11 @@ const FRAME_PAD = 3;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
 /** ＋／－按鈕每按一次的倍率 */
-const ZOOM_STEP = 1.3;
+const ZOOM_STEP = 1.25;
+/** 捏合靈敏度：手指距離變為 k 倍時，縮放變為 k^0.8 倍（比 1:1 稍慢，較好控制） */
+const PINCH_SENSITIVITY = 0.8;
+/** 觸控板捏合／Ctrl＋滾輪的靈敏度 */
+const WHEEL_SENSITIVITY = 0.008;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 /** 預設縮放：手機 0.75（多看幾站）、桌機 0.9 */
 const defaultZoom = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 0.75 : 0.9);
@@ -335,7 +339,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
       e.preventDefault();
       const { dist, mid } = two(e.touches);
       const p = pinch;
-      schedule(() => applyZoomRef.current((p.zoom * dist) / p.dist, p.anchor, mid));
+      schedule(() => applyZoomRef.current(p.zoom * (dist / p.dist) ** PINCH_SENSITIVITY, p.anchor, mid));
     };
     const onEnd = (e: TouchEvent) => {
       if (e.touches.length < 2) pinch = null;
@@ -347,7 +351,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
       e.preventDefault();
       const screen = local(e.clientX, e.clientY);
       const anchor = contentAt(screen);
-      applyZoomRef.current(zoomRef.current * Math.exp(-e.deltaY * 0.01), anchor, screen);
+      applyZoomRef.current(zoomRef.current * Math.exp(-e.deltaY * WHEEL_SENSITIVITY), anchor, screen);
     };
 
     el.addEventListener('touchstart', onStart, { passive: false });

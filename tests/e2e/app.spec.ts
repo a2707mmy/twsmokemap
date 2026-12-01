@@ -447,7 +447,7 @@ test.describe('用捷運找（路線圖）', () => {
     const svg = page.getByTestId('mrt-map').locator('svg');
     const before = Number(await svg.getAttribute('width'));
 
-    // 捏合：兩指從相距 80px 張開到 160px（放大 2 倍），回傳縮放前後兩指中點下的內容座標
+    // 捏合：兩指從相距 80px 張開到 160px（距離 2 倍），回傳縮放前後兩指中點下的內容座標
     const result = await page.evaluate(async () => {
       const el = document.querySelector('[data-testid="mrt-map"]') as HTMLElement;
       const svgEl = el.querySelector('svg') as SVGSVGElement;
@@ -484,8 +484,9 @@ test.describe('用捷運找（路線圖）', () => {
     });
 
     const after = Number(await svg.getAttribute('width'));
-    expect(after / before).toBeGreaterThan(1.9);
-    expect(after / before).toBeLessThan(2.1);
+    // 靈敏度 0.8：兩指距離變 2 倍 → 縮放約 2^0.8 ≈ 1.74 倍
+    expect(after / before).toBeGreaterThan(1.68);
+    expect(after / before).toBeLessThan(1.8);
     // 兩指中點下的那一點，縮放後仍在原處（容許 2px 誤差）
     expect(Math.abs(result.endPoint.x - result.startPoint.x)).toBeLessThan(2);
     expect(Math.abs(result.endPoint.y - result.startPoint.y)).toBeLessThan(2);
