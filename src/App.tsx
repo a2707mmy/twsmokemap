@@ -3,7 +3,7 @@ import { LangContext } from './i18n/context';
 import { DICT } from './i18n/dict';
 import { HTML_LANG, type Lang } from './i18n/lang';
 import { HAS_GOOGLE_MAPS, HAS_SUPABASE } from './lib/config';
-import { areaPath, parseRoute, tabPath, type Route, type Tab } from './lib/routes';
+import { areaPath, parseRoute, stationPath, tabPath, type Route, type Tab } from './lib/routes';
 import { HOME_META, PAGE_META } from './lib/seo';
 import FindView from './features/find/FindView';
 import ReportView from './features/report/ReportView';
@@ -19,10 +19,45 @@ const SECONDARY: { key: Tab; icon: string }[] = [
   { key: 'contact', icon: '💬' },
 ];
 
-/** 同一頁的另一個語言版本（吸菸區頁 → 同一個吸菸區） */
+/** 同一頁的另一個語言版本（吸菸區頁 → 同一個吸菸區；車站頁 → 同一個車站） */
 function pathInLang(pathname: string, lang: Lang): string {
-  const r = parseRoute(pathname);
-  return r.areaSlug ? areaPath(r.areaSlug, lang) : tabPath(r.tab, lang);
+  return routePath(parseRoute(pathname), lang);
+}
+function routePath(r: Route, lang: Lang): string {
+  if (r.areaSlug) return areaPath(r.areaSlug, lang);
+  if (r.stationSlug) return stationPath(r.stationSlug, lang);
+  return tabPath(r.tab, lang);
+}
+
+/** 齒輪圖示（選單按鈕）：8 齒，中間鏤空 */
+const GEAR_PATH = (() => {
+  const teeth = 8;
+  const [cx, cy, rOut, rIn, rHole] = [12, 12, 10, 7.4, 3.3];
+  const pts: string[] = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    const step = (Math.PI * 2) / teeth;
+    // 每齒：內緣 → 齒頂兩點 → 內緣（齒頂略窄，呈梯形）
+    for (const [f, r] of [
+      [0, rIn],
+      [0.16, rOut],
+      [0.34, rOut],
+      [0.5, rIn],
+    ] as const) {
+      const ang = a + f * step;
+      pts.push(`${(cx + r * Math.cos(ang)).toFixed(2)},${(cy + r * Math.sin(ang)).toFixed(2)}`);
+    }
+  }
+  const hole = `M${cx + rHole},${cy} a${rHole},${rHole} 0 1,0 ${-2 * rHole},0 a${rHole},${rHole} 0 1,0 ${2 * rHole},0 Z`;
+  return `M${pts.join(' L')} Z ${hole}`;
+})();
+
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden focusable="false">
+      <path d={GEAR_PATH} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
 }
 
 /** 一般左鍵點擊才攔截；按著修飾鍵或中鍵（另開分頁）交給瀏覽器 */
@@ -139,7 +174,7 @@ export default function App() {
                 inMenu ? 'bg-brand-50 text-brand-700' : 'text-slate-600'
               }`}
             >
-              <span aria-hidden>☰</span>
+              <GearIcon />
             </button>
             {/* 選單內容一律輸出在頁面上（關閉時隱藏），搜尋引擎仍能循連結找到各頁 */}
             <div
@@ -167,7 +202,7 @@ export default function App() {
                 </a>
               ))}
               <a
-                href={route.areaSlug ? areaPath(route.areaSlug, otherLang) : tabPath(tab, otherLang)}
+                href={routePath(route, otherLang)}
                 onClick={switchLang}
                 hrefLang={HTML_LANG[otherLang]}
                 lang={HTML_LANG[otherLang]}

@@ -514,3 +514,22 @@ test.describe('用捷運找（路線圖）', () => {
     await expect(page.getByRole('link', { name: /台北車站東三門外吸菸區/ })).toContainText(/M\d出口/);
   });
 });
+
+test.describe('選單按鈕與語言切換', () => {
+  test('右上角選單按鈕是齒輪圖示', async ({ page }) => {
+    await page.goto('/');
+    const btn = page.getByRole('button', { name: '選單' });
+    await expect(btn.locator('svg path')).toHaveCount(1);
+    await expect(btn).not.toContainText('☰');
+  });
+
+  test('車站頁切換語言後仍是同一個車站', async ({ page }) => {
+    const slug = areaSlug('台北車站');
+    await page.goto(`/station/${slug}`);
+    await expect(page.getByRole('heading', { name: '台北車站 附近的吸菸區' })).toBeVisible();
+    await page.getByRole('button', { name: '選單' }).click();
+    await page.getByRole('link', { name: '日本語' }).click();
+    await expect(page).toHaveURL(new RegExp(`/ja/station/${slug}$`));
+    await expect(page.getByRole('heading', { name: '台北駅周辺の喫煙所' })).toBeVisible();
+  });
+});
