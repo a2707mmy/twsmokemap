@@ -63,19 +63,17 @@ export function hasStationPage(nearby: NearbyArea<unknown>[]): boolean {
   return nearby.length > 0 && nearby[0].distance <= STATION_PAGE_MAX_M;
 }
 
-/** 韓文站名（不含「역」）；沒有對照時用原名去掉「站」 */
+/** 韓文站名（不含「역」，只用於韓文版搜尋）；沒有對照時用原名去掉「站」 */
 export function stationNameKo(name: string): string {
   return STATION_KO[name] ?? name.replace(/車?站$/, '');
 }
 
 /**
- * 顯示用站名：中文照原名；日文把「站」換成「駅」（台北車站 → 台北駅）；
- * 韓文用韓文站名＋「역」（台北車站 → 타이베이역）
+ * 顯示用站名：各語言一律用繁體中文原名（台北車站、西門站），
+ * 與車站內外的站名標示一致（使用者決定，2026-12-04）。
  */
-export function stationLabel(name: string, lang: Lang): string {
-  if (lang === 'zh') return name;
-  if (lang === 'ko') return `${stationNameKo(name)}역`;
-  return name.replace(/車站$/, '駅').replace(/站$/, '駅');
+export function stationLabel(name: string): string {
+  return name;
 }
 
 /** 出口名稱：「1」→ 1 號出口／1番出口／1번 출구，「M3」→ M3 出口／M3出口／M3 출구，"" → 出口／출구 */

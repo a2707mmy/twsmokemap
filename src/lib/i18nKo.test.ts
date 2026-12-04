@@ -98,14 +98,13 @@ describe('吸菸區資料的韓文呈現', () => {
 });
 
 describe('韓文車站名稱與步行文字', () => {
-  it('每個捷運站都有韓文站名', () => {
+  it('每個捷運站都有韓文發音（搜尋用）', () => {
     for (const s of stations) expect(STATION_KO[s.name], s.name).toMatch(/[가-힣]/);
     expect(Object.keys(STATION_KO).length).toBe(stations.length);
   });
 
   it('站名、出口與步行時間', () => {
-    expect(stationLabel('台北車站', 'ko')).toBe('타이베이역');
-    expect(stationLabel('西門站', 'ko')).toBe('시먼역');
+    expect(stationLabel('台北車站')).toBe('台北車站');
     expect(exitLabel('1', 'ko')).toBe('1번 출구');
     expect(exitLabel('M3', 'ko')).toBe('M3 출구');
     expect(exitLabel('', 'ko')).toBe('출구');

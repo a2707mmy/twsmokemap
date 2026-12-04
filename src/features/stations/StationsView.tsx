@@ -125,7 +125,7 @@ function StationDetail({
   onNavigate: (path: string) => void;
 }) {
   const { station, nearby } = item;
-  const label = stationLabel(station.name, lang);
+  const label = stationLabel(station.name);
   // 已定位過就顯示藍點（不在這頁主動要求定位）
   const { userLocation, accuracy } = useGeolocation(lang);
 

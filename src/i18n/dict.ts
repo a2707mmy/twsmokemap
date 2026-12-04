@@ -163,7 +163,7 @@ const ja: Dict = {
   stations: {
     indexTitle: '駅から喫煙所を探す',
     indexIntro: (n: number) => `台北MRT ${n} 駅の周辺にある喫煙所と、どの出口から近いかを確認できます。`,
-    search: '駅名で検索（例：台北、西門）',
+    search: '駅名で検索（例：台北車站、西門）',
     searchLabel: '駅を検索',
     noMatch: '該当する駅が見つかりません。',
     nearest: '最寄り',
@@ -308,7 +308,7 @@ const ko: Dict = {
   stations: {
     indexTitle: 'MRT역에서 흡연구역 찾기',
     indexIntro: (n: number) => `타이베이 MRT ${n}개 역 주변의 흡연구역과 가장 가까운 출구를 알려 드립니다.`,
-    search: '역 이름 검색 (예: 타이베이역, 시먼)',
+    search: '역 이름 검색 (예: 台北車站, 西門 또는 시먼)',
     searchLabel: '역 검색',
     noMatch: '일치하는 역이 없습니다.',
     nearest: '가장 가까운 곳',

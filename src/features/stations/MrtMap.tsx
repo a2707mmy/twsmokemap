@@ -64,10 +64,9 @@ interface Pt {
   y: number;
 }
 
-/** 路線圖上的站名：去掉「站」（台北車站保留全名；日文為「台北駅」、韓文為「타이베이역」） */
-function mapLabel(name: string, lang: Lang): string {
-  if (lang === 'ko') return name === '台北車站' ? stationLabel(name, lang) : stationNameKo(name);
-  if (name === '台北車站') return lang === 'ja' ? '台北駅' : '台北車站';
+/** 路線圖上的站名（各語言都用繁體中文）：去掉「站」，台北車站保留全名 */
+function mapLabel(name: string): string {
+  if (name === '台北車站') return name;
   return name.replace(/站$/, '');
 }
 
@@ -205,7 +204,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
       if (!p) continue;
       const bb = badges.get(s.slug)!;
       const font = withPage.has(s.slug) ? 14 : 13;
-      const w = textWidth(mapLabel(s.name, lang), font);
+      const w = textWidth(mapLabel(s.name), font);
       const gx = (bb.x1 - bb.x0) / 2 + 5;
       const gy = (bb.y1 - bb.y0) / 2 + 3;
       const candidates: LabelPlace[] = [
@@ -409,7 +408,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
     }
     if (!best) return null;
     return t.stations.noneInfo(
-      lang === 'zh' ? mapLabel(s.name, lang) + '站' : stationLabel(s.name, lang),
+      stationLabel(s.name),
       best.a.name,
       (best.d / 1000).toFixed(1),
     );
@@ -448,7 +447,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
                   const place = labels.get(s.slug)!;
                   const list = codes.get(s.slug) ?? [];
                   const has = withPage.has(s.slug);
-                  const label = mapLabel(s.name, lang);
+                  const label = mapLabel(s.name);
                   const box = badgeBox(s.slug);
                   const inter = list.length > 1;
                   const node = (
@@ -641,7 +640,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
                       ))}
                     </span>
                     <span className={withPage.has(s.slug) ? 'font-medium text-slate-900' : 'text-slate-400'}>
-                      {mapLabel(s.name, lang)}
+                      {mapLabel(s.name)}
                     </span>
                     {withPage.has(s.slug) && (
                       <span className="ml-auto text-xs text-brand-700">

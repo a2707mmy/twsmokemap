@@ -383,7 +383,7 @@ type StationItem = (typeof stationItems)[number];
 function stationPage({ station, nearby }: StationItem, lang: Lang): PageSpec {
   const tx = TEXT[lang];
   const st = DICT[lang].stations;
-  const label = stationLabel(station.name, lang);
+  const label = stationLabel(station.name);
   const meta = stationMeta(station, nearby, lang);
   const body = [
     `        <h1>${esc(st.heading(label))}</h1>`,
@@ -432,7 +432,7 @@ function stationsIndexPage(lang: Lang): PageSpec {
     `        <ul>`,
     ...stationItems.map(({ station, nearby }) => {
       const near = `${st.nearest} ${nearby[0].area.name}・${formatWalk(nearby[0].distance, lang)}（${st.countNearby(nearby.length)}）`;
-      return `          <li><a href="${stationPath(station.slug, lang)}">${esc(stationLabel(station.name, lang))}</a>：${esc(near)}</li>`;
+      return `          <li><a href="${stationPath(station.slug, lang)}">${esc(stationLabel(station.name))}</a>：${esc(near)}</li>`;
     }),
     `        </ul>`,
     `        ${navLinks(lang)}`,

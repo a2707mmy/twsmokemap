@@ -48,10 +48,9 @@ describe('車站附近的吸菸區', () => {
 });
 
 describe('車站文字', () => {
-  it('日文站名改為「駅」', () => {
-    expect(stationLabel('台北車站', 'ja')).toBe('台北駅');
-    expect(stationLabel('西門站', 'ja')).toBe('西門駅');
-    expect(stationLabel('西門站', 'zh')).toBe('西門站');
+  it('各語言的站名都用繁體中文原名', () => {
+    expect(stationLabel('台北車站')).toBe('台北車站');
+    expect(stationLabel('西門站')).toBe('西門站');
   });
 
   it('出口與步行文字', () => {
@@ -70,7 +69,7 @@ describe('車站文字', () => {
     const zh = stationMeta(taipei, nearby, 'zh');
     expect(zh.title.startsWith('台北車站 吸菸區｜')).toBe(true);
     expect(zh.description).toContain('臺北車站東側廣場');
-    expect(stationMeta(taipei, nearby, 'ja').title.startsWith('台北駅 喫煙所｜')).toBe(true);
+    expect(stationMeta(taipei, nearby, 'ja').title.startsWith('台北車站 喫煙所｜')).toBe(true);
     expect(() => stationMeta(taipei, [], 'zh')).toThrow();
   });
 

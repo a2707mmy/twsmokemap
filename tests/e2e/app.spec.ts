@@ -509,8 +509,8 @@ test.describe('用捷運找（路線圖）', () => {
   test('日文路線圖與車站頁', async ({ page }) => {
     await page.goto('/ja/stations');
     await expect(page.getByRole('heading', { name: 'MRT路線図から喫煙所を探す' })).toBeVisible();
-    await page.getByRole('link', { name: /^台北駅：/ }).click();
-    await expect(page.getByRole('heading', { name: '台北駅周辺の喫煙所' })).toBeVisible();
+    await page.getByRole('link', { name: /^台北車站：/ }).click();
+    await expect(page.getByRole('heading', { name: '台北車站周辺の喫煙所' })).toBeVisible();
     await expect(page.getByRole('link', { name: /台北車站東三門外吸菸區/ })).toContainText(/M\d出口/);
   });
 });
@@ -548,13 +548,13 @@ test.describe('韓文版', () => {
     await expect(page).toHaveURL(/\/ko$/);
   });
 
-  test('韓文路線圖：用韓文站名搜尋，車站頁顯示韓文出口', async ({ page }) => {
+  test('韓文路線圖：站名用繁體中文、可用韓文發音搜尋，車站頁顯示韓文出口', async ({ page }) => {
     await page.goto('/ko/stations');
     await expect(page.getByRole('heading', { name: 'MRT 노선도에서 흡연구역 찾기' })).toBeVisible();
     await page.getByRole('searchbox', { name: '역 검색' }).fill('타이베이역');
-    await page.getByRole('button', { name: /타이베이역/ }).click();
+    await page.getByRole('button', { name: /台北車站/ }).click();
     await expect(page).toHaveURL(new RegExp(`/ko/station/${areaSlug('台北車站')}$`));
-    await expect(page.getByRole('heading', { name: '타이베이역 주변 흡연구역' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '台北車站 주변 흡연구역' })).toBeVisible();
     await expect(page.getByRole('link', { name: /台北車站東三門外吸菸區/ })).toContainText(/M\d 출구 · 도보 약 \d+분/);
   });
 });
@@ -574,6 +574,6 @@ test.describe('選單按鈕與語言切換', () => {
     await page.getByRole('button', { name: '選單' }).click();
     await page.getByRole('link', { name: '日本語' }).click();
     await expect(page).toHaveURL(new RegExp(`/ja/station/${slug}$`));
-    await expect(page.getByRole('heading', { name: '台北駅周辺の喫煙所' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '台北車站周辺の喫煙所' })).toBeVisible();
   });
 });

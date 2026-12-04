@@ -87,7 +87,7 @@ export const PAGE_META: Record<Lang, Record<PageKey, PageMeta>> = {
     stations: {
       title: `駅から喫煙所を探す｜台北MRT各駅周辺の喫煙所｜${SITE_NAME.ja}`,
       description:
-        '台北MRTの駅ごとに周辺の喫煙所を検索。台北駅・西門・市政府・中山など、一番近い喫煙所とどの出口から近いかを日本語で案内します。',
+        '台北MRTの駅ごとに周辺の喫煙所を検索。台北車站・西門・市政府・中山など、一番近い喫煙所とどの出口から近いかを日本語で案内します。',
     },
   },
   ko: {
@@ -108,7 +108,7 @@ export const PAGE_META: Record<Lang, Record<PageKey, PageMeta>> = {
     stations: {
       title: `MRT역 주변 흡연구역 | 타이베이 MRT 역별 검색 | ${SITE_NAME.ko}`,
       description:
-        '타이베이 MRT 역별로 주변 흡연구역을 찾아보세요. 타이베이역·시먼·시정부·중산 등 가장 가까운 흡연구역과 몇 번 출구에서 가까운지 한국어로 안내합니다.',
+        '타이베이 MRT 역별로 주변 흡연구역을 찾아보세요. 台北車站·西門·市政府·中山 등 가장 가까운 흡연구역과 몇 번 출구에서 가까운지 한국어로 안내합니다.',
     },
   },
 };
@@ -119,7 +119,7 @@ export function stationMeta(
   nearby: NearbyArea<Pick<SmokingArea, 'name'>>[],
   lang: Lang,
 ): PageMeta {
-  const label = stationLabel(station.name, lang);
+  const label = stationLabel(station.name);
   const first = nearby[0];
   if (!first) throw new Error(`stationMeta：${station.name} 附近沒有吸菸區，不應產生車站頁`);
   const walk = formatWalk(first.distance, lang);
