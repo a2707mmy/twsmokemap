@@ -17,7 +17,7 @@ export interface MrtLine {
 export const MRT_LINES: MrtLine[] = [
   {
     id: 'BR',
-    name: { zh: '文湖線', ja: '文湖線' },
+    name: { zh: '文湖線', ja: '文湖線', ko: '원후선' },
     color: '#c48c31',
     segments: [
       [
@@ -29,7 +29,7 @@ export const MRT_LINES: MrtLine[] = [
   },
   {
     id: 'R',
-    name: { zh: '淡水信義線', ja: '淡水信義線' },
+    name: { zh: '淡水信義線', ja: '淡水信義線', ko: '단수이신이선' },
     color: '#e3002c',
     segments: [
       [
@@ -42,7 +42,7 @@ export const MRT_LINES: MrtLine[] = [
   },
   {
     id: 'G',
-    name: { zh: '松山新店線', ja: '松山新店線' },
+    name: { zh: '松山新店線', ja: '松山新店線', ko: '쑹산신뎬선' },
     color: '#008659',
     segments: [
       [
@@ -55,7 +55,7 @@ export const MRT_LINES: MrtLine[] = [
   },
   {
     id: 'O',
-    name: { zh: '中和新蘆線', ja: '中和新蘆線' },
+    name: { zh: '中和新蘆線', ja: '中和新蘆線', ko: '중허신루선' },
     color: '#f08c00', // 官方為橘黃色，略加深以便與環狀線（黃）區分
     segments: [
       [
@@ -68,7 +68,7 @@ export const MRT_LINES: MrtLine[] = [
   },
   {
     id: 'BL',
-    name: { zh: '板南線', ja: '板南線' },
+    name: { zh: '板南線', ja: '板南線', ko: '반난선' },
     color: '#0070bd',
     segments: [
       [
@@ -80,7 +80,7 @@ export const MRT_LINES: MrtLine[] = [
   },
   {
     id: 'Y',
-    name: { zh: '環狀線', ja: '環状線' },
+    name: { zh: '環狀線', ja: '環状線', ko: '환상선' },
     color: '#f5d000',
     segments: [
       [

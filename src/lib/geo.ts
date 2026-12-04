@@ -27,6 +27,11 @@ export function formatDistance(m: number): string {
  */
 export function formatWalk(m: number, lang: Lang = 'zh'): string {
   if (!Number.isFinite(m)) return '';
+  if (lang === 'ko') {
+    if (m < 80) return '도보 1분 이내';
+    const mins = Math.round(m / 80);
+    return mins <= 45 ? `도보 약 ${mins}분` : `${(m / 1000).toFixed(1)}km`;
+  }
   const ja = lang === 'ja';
   if (m < 80) return ja ? '徒歩 1 分以内' : '步行 1 分鐘內';
   const mins = Math.round(m / 80);

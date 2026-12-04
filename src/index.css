@@ -12,6 +12,10 @@
   html:lang(ja) {
     font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, system-ui, sans-serif;
   }
+  /* 韓文頁：韓文字型；吸菸區名稱等中文原文由繁中字型補上（字型連結由 prerender 換入） */
+  html:lang(ko) {
+    font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans TC', system-ui, sans-serif;
+  }
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
   }

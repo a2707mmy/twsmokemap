@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { LangContext } from './i18n/context';
 import { DICT } from './i18n/dict';
-import { HTML_LANG, type Lang } from './i18n/lang';
+import { HTML_LANG, LANGS, type Lang } from './i18n/lang';
 import { HAS_GOOGLE_MAPS, HAS_SUPABASE } from './lib/config';
 import { areaPath, parseRoute, stationPath, tabPath, type Route, type Tab } from './lib/routes';
 import { HOME_META, PAGE_META } from './lib/seo';
@@ -70,7 +70,7 @@ export default function App() {
   const menuRef = useRef<HTMLDivElement>(null);
   const { tab, lang } = route;
   const t = DICT[lang];
-  const otherLang: Lang = lang === 'zh' ? 'ja' : 'zh';
+  const otherLangs = LANGS.filter((l) => l !== lang);
 
   useEffect(() => {
     document.documentElement.lang = HTML_LANG[lang];
@@ -119,10 +119,10 @@ export default function App() {
 
   // 切換語言：整頁載入另一語言的同一頁（Google 地圖的語言只能在載入時決定）。
   // 選取吸菸區時網址會被 FindView 即時改寫，所以點擊當下再依實際網址計算。
-  const switchLang = (e: MouseEvent<HTMLAnchorElement>) => {
+  const switchLang = (e: MouseEvent<HTMLAnchorElement>, to: Lang) => {
     if (!isPlainClick(e)) return;
     e.preventDefault();
-    window.location.href = pathInLang(window.location.pathname, otherLang);
+    window.location.href = pathInLang(window.location.pathname, to);
   };
 
   const inMenu = tab === 'rules' || tab === 'contact';
@@ -201,16 +201,21 @@ export default function App() {
                   {t.tabs[key]}
                 </a>
               ))}
-              <a
-                href={routePath(route, otherLang)}
-                onClick={switchLang}
-                hrefLang={HTML_LANG[otherLang]}
-                lang={HTML_LANG[otherLang]}
-                className="flex items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-slate-700 hover:bg-slate-50"
-              >
-                <span aria-hidden>🌐</span>
-                {DICT[otherLang].langName}
-              </a>
+              <div className="border-t border-slate-100 py-1">
+                {otherLangs.map((l) => (
+                  <a
+                    key={l}
+                    href={routePath(route, l)}
+                    onClick={(e) => switchLang(e, l)}
+                    hrefLang={HTML_LANG[l]}
+                    lang={HTML_LANG[l]}
+                    className="flex items-center gap-2 px-4 py-2.5 text-slate-700 hover:bg-slate-50"
+                  >
+                    <span aria-hidden>🌐</span>
+                    {DICT[l].langName}
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </header>

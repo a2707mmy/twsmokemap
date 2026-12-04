@@ -515,6 +515,50 @@ test.describe('用捷運找（路線圖）', () => {
   });
 });
 
+test.describe('韓文版', () => {
+  test('/ko 顯示韓文介面', async ({ page }) => {
+    await page.goto('/ko');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+    await expect(page.getByRole('heading', { name: '대만 흡연구역 지도' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '지도로 찾기' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '위치 권한 안내' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '위치 켜기' })).toBeVisible();
+  });
+
+  test('韓文規則頁與語言切換', async ({ page }) => {
+    await page.goto('/ko');
+    await page.getByRole('button', { name: '메뉴' }).click();
+    await page.getByRole('link', { name: '흡연 규칙' }).click();
+    await expect(page).toHaveURL(/\/ko\/rules$/);
+    await expect(page.getByRole('heading', { name: '대만의 흡연 규칙' })).toBeVisible();
+    await expect(page).toHaveTitle(/벌금/);
+    // 選單列出另外兩種語言
+    await page.getByRole('button', { name: '메뉴' }).click();
+    await expect(page.getByRole('link', { name: '中文' })).toBeVisible();
+    await page.getByRole('link', { name: '日本語' }).click();
+    await expect(page).toHaveURL(/\/ja\/rules$/);
+  });
+
+  test('韓文吸菸區頁', async ({ page }) => {
+    const name = '市民廣場旁吸菸區';
+    await page.goto(`/ko/area/${areaSlug(name)}`);
+    await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Google 지도로 길찾기' })).toBeVisible();
+    await page.getByRole('button', { name: '닫기' }).click();
+    await expect(page).toHaveURL(/\/ko$/);
+  });
+
+  test('韓文路線圖：用韓文站名搜尋，車站頁顯示韓文出口', async ({ page }) => {
+    await page.goto('/ko/stations');
+    await expect(page.getByRole('heading', { name: 'MRT 노선도에서 흡연구역 찾기' })).toBeVisible();
+    await page.getByRole('searchbox', { name: '역 검색' }).fill('타이베이역');
+    await page.getByRole('button', { name: /타이베이역/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/ko/station/${areaSlug('台北車站')}$`));
+    await expect(page.getByRole('heading', { name: '타이베이역 주변 흡연구역' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /台北車站東三門外吸菸區/ })).toContainText(/M\d 출구 · 도보 약 \d+분/);
+  });
+});
+
 test.describe('選單按鈕與語言切換', () => {
   test('右上角選單按鈕是齒輪圖示', async ({ page }) => {
     await page.goto('/');

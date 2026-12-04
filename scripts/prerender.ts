@@ -1,7 +1,7 @@
 // 建置後執行（npm run build 的最後一步）：以 dist/index.html 為樣板，為每個語言產生
-//   - 每個吸菸區一頁：/area/<代碼>（日文 /ja/area/<代碼>）
-//   - 分頁：/rules、/report、/contact（日文 /ja/rules …）
-//   - 首頁：/、/ja，套用 src/lib/seo.ts 的標題與描述，並附上全部吸菸區連結
+//   - 每個吸菸區一頁：/area/<代碼>（日文 /ja/area/<代碼>、韓文 /ko/area/<代碼>）
+//   - 分頁：/rules、/report、/contact（日文 /ja/rules …、韓文 /ko/rules …）
+//   - 首頁：/、/ja、/ko，套用 src/lib/seo.ts 的標題與描述，並附上全部吸菸區連結
 //   - dist/sitemap.xml（列出上述所有網址）
 // 各頁的 <title>、描述、canonical、hreflang、og/twitter、JSON-LD 都是靜態 HTML，
 // 搜尋引擎與 LINE / FB 分享預覽不必執行 JS 就讀得到。真人打開時仍是同一個 React App，
@@ -78,6 +78,23 @@ const TEXT = {
     other: 'その他',
     mrtSource: 'MRT出入口の座標：台北捷運公司（台湾政府オープンデータ）。',
   },
+  ko: {
+    keywords: '흡연구역,대만 흡연구역,타이베이 흡연구역,흡연구역 지도,근처 흡연구역,흡연실,흡연장,대만 흡연 규칙,대만 담배 벌금,대만 전자담배',
+    homeH1: `${SITE_NAME.ko}: 타이베이 근처 흡연구역 찾기`,
+    homeIntro: '타이베이시가 지정한 공식 흡연구역을 지도에서 찾을 수 있는 사이트입니다. 이용 시간, 도보 길찾기, 대만의 흡연 규칙과 벌금도 한국어로 확인할 수 있습니다.',
+    listTitle: (n: number) => `타이베이시 흡연구역 목록 (${n}곳)`,
+    districtCount: (d: string, n: number) => `${d} (${n}곳)`,
+    address: '주소: 타이베이시 ',
+    hours: '이용 시간: ',
+    navigate: 'Google 지도로 이곳까지 도보 길찾기',
+    nearby: '근처의 다른 흡연구역',
+    fromHere: (district: string, walk: string) => ` (${district}, 여기서 ${walk})`,
+    home: `${SITE_NAME.ko} 홈`,
+    needJs: '이 페이지를 이용하려면 JavaScript가 필요합니다.',
+    source: '데이터 출처: 타이베이시 지정 흡연구역(대만 정부 공공데이터). 실제 이용 가능 여부는 현장 안내문을 따라 주세요.',
+    other: '기타',
+    mrtSource: ' MRT 출입구 좌표: 타이베이 MRT 공사(대만 정부 공공데이터).',
+  },
 } satisfies Record<Lang, unknown>;
 
 // ── 工具 ────────────────────────────────────────────────
@@ -129,6 +146,15 @@ function renderPage(template: string, p: PageSpec, alternates: string): string {
     // 日文頁載入日文字型（搭配 src/index.css 的 html:lang(ja)）
     html = r(html, /family=Noto\+Sans\+TC:/, 'family=Noto+Sans+JP:', 'Google Fonts 字型連結');
   }
+  if (p.lang === 'ko') {
+    // 韓文頁載入韓文字型，並保留繁中字型給吸菸區名稱等中文原文（搭配 src/index.css 的 html:lang(ko)）
+    html = r(
+      html,
+      /family=Noto\+Sans\+TC:wght@400;500;700/,
+      'family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700',
+      'Google Fonts 字型連結',
+    );
+  }
   html = r(html, /<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${t}" />`, 'twitter:title');
   html = r(html, /<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${d}" />`, 'twitter:description');
   html = r(
@@ -151,8 +177,10 @@ function renderPage(template: string, p: PageSpec, alternates: string): string {
 // 不用 rules/index.html 的資料夾形式，因為沒有結尾斜線時不一定會被當成該頁。
 function writePage(path: string, html: string) {
   const files = path === '/' ? [join(DIST, 'index.html')] : [join(DIST, `${path}.html`)];
-  // /ja 同時是 /ja/rules 等頁的資料夾，另放一份 index.html，讓 /ja/ 也一定讀得到
-  if (path === tabPath('find', 'ja')) files.push(join(DIST, path, 'index.html'));
+  // /ja、/ko 同時是 /ja/rules 等頁的資料夾，另放一份 index.html，讓 /ja/、/ko/ 也一定讀得到
+  if (LANGS.some((l) => l !== 'zh' && path === tabPath('find', l))) {
+    files.push(join(DIST, path, 'index.html'));
+  }
   for (const file of files) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html, 'utf8');
@@ -187,12 +215,12 @@ function spotLines(spot: string | null, lang: Lang): string {
   if (!spot) return '';
   if (lang === 'zh') return `        <p>${TEXT.zh.spot}${esc(spot)}</p>`;
   const d = DICT[lang].detail;
-  const ja = spotText(spot, lang);
+  const translated = spotText(spot, lang);
   const orig = `<span lang="zh-Hant">${esc(spot)}</span>`;
-  return ja
-    ? `        <p>${d.spot}：${esc(ja)}</p>
-        <p>${d.spotOriginal}：${orig}</p>`
-    : `        <p>${d.spotUntranslated}：${orig}</p>`;
+  return translated
+    ? `        <p>${d.spot}${d.colon}${esc(translated)}</p>
+        <p>${d.spotOriginal}${d.colon}${orig}</p>`
+    : `        <p>${d.spotUntranslated}${d.colon}${orig}</p>`;
 }
 
 // ── 吸菸區頁 ────────────────────────────────────────────
@@ -238,7 +266,7 @@ function areaPage(a: Area, lang: Lang): PageSpec {
       '@type': 'PostalAddress',
       streetAddress: a.address ?? undefined,
       addressLocality: districtName(a.district, lang) || undefined,
-      addressRegion: lang === 'ja' ? '台北市' : '臺北市',
+      addressRegion: { zh: '臺北市', ja: '台北市', ko: '타이베이시' }[lang],
       addressCountry: 'TW',
     },
     geo: { '@type': 'GeoCoordinates', latitude: a.lat, longitude: a.lng },

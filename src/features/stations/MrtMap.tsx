@@ -6,7 +6,7 @@ import { distanceMeters } from '../../lib/geo';
 import { linesByStation, MRT_LINES, resolveStation } from '../../lib/mrtLines';
 import { routeOctilinear, SCHEMATIC_POS, stationCodes } from '../../lib/mrtSchematic';
 import { stationPath } from '../../lib/routes';
-import type { MrtStation, NearbyArea } from '../../lib/stations';
+import { stationLabel, stationNameKo, type MrtStation, type NearbyArea } from '../../lib/stations';
 import type { SmokingArea } from '../../lib/types';
 
 interface Props {
@@ -64,16 +64,17 @@ interface Pt {
   y: number;
 }
 
-/** 路線圖上的站名：去掉「站」（台北車站保留全名；日文為「台北駅」） */
+/** 路線圖上的站名：去掉「站」（台北車站保留全名；日文為「台北駅」、韓文為「타이베이역」） */
 function mapLabel(name: string, lang: Lang): string {
+  if (lang === 'ko') return name === '台北車站' ? stationLabel(name, lang) : stationNameKo(name);
   if (name === '台北車站') return lang === 'ja' ? '台北駅' : '台北車站';
   return name.replace(/站$/, '');
 }
 
 /** 搜尋用：去空白、臺→台 */
 const normalize = (s: string) => s.replace(/\s+/g, '').replace(/臺/g, '台').toLowerCase();
-/** 使用者輸入另外去掉結尾的「站／車站／駅」 */
-const normalizeQuery = (s: string) => normalize(s).replace(/(車站|站|駅)$/, '');
+/** 使用者輸入另外去掉結尾的「站／車站／駅／역」 */
+const normalizeQuery = (s: string) => normalize(s).replace(/(車站|站|駅|역)$/, '');
 
 const isPlainClick = (e: MouseEvent) =>
   !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
@@ -377,8 +378,13 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
   const matches = useMemo(() => {
     const key = normalizeQuery(q);
     if (!key) return [];
-    return stations.filter((s) => normalize(s.name).includes(key)).slice(0, 6);
-  }, [stations, q]);
+    // 中文站名一律可搜尋；韓文版另外比對韓文站名
+    return stations
+      .filter(
+        (s) => normalize(s.name).includes(key) || (lang === 'ko' && normalize(stationNameKo(s.name)).includes(key)),
+      )
+      .slice(0, 6);
+  }, [stations, q, lang]);
 
   const choose = (s: MrtStation) => {
     setQ('');
@@ -403,7 +409,7 @@ export default function MrtMap({ stations, withPage, areas, lang, t, onNavigate 
     }
     if (!best) return null;
     return t.stations.noneInfo(
-      mapLabel(s.name, lang) + (lang === 'ja' ? '駅' : '站'),
+      lang === 'zh' ? mapLabel(s.name, lang) + '站' : stationLabel(s.name, lang),
       best.a.name,
       (best.d / 1000).toFixed(1),
     );

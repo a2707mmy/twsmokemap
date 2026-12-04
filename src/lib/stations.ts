@@ -3,6 +3,7 @@
 // 建置時（scripts/prerender.ts）與前端共用，兩邊算出的清單一致。
 
 import type { Lang } from '../i18n/lang';
+import { STATION_KO } from '../i18n/stationKo';
 import { distanceMeters } from './geo';
 import type { LatLng } from './types';
 
@@ -62,14 +63,27 @@ export function hasStationPage(nearby: NearbyArea<unknown>[]): boolean {
   return nearby.length > 0 && nearby[0].distance <= STATION_PAGE_MAX_M;
 }
 
-/** 顯示用站名：中文照原名；日文把「站」換成「駅」（台北車站 → 台北駅） */
+/** 韓文站名（不含「역」）；沒有對照時用原名去掉「站」 */
+export function stationNameKo(name: string): string {
+  return STATION_KO[name] ?? name.replace(/車?站$/, '');
+}
+
+/**
+ * 顯示用站名：中文照原名；日文把「站」換成「駅」（台北車站 → 台北駅）；
+ * 韓文用韓文站名＋「역」（台北車站 → 타이베이역）
+ */
 export function stationLabel(name: string, lang: Lang): string {
   if (lang === 'zh') return name;
+  if (lang === 'ko') return `${stationNameKo(name)}역`;
   return name.replace(/車站$/, '駅').replace(/站$/, '駅');
 }
 
-/** 出口名稱：「1」→ 1 號出口／1番出口，「M3」→ M3 出口／M3出口，"" → 出口 */
+/** 出口名稱：「1」→ 1 號出口／1番出口／1번 출구，「M3」→ M3 出口／M3出口／M3 출구，"" → 出口／출구 */
 export function exitLabel(code: string, lang: Lang): string {
+  if (lang === 'ko') {
+    if (!code) return '출구';
+    return /^\d+$/.test(code) ? `${code}번 출구` : `${code} 출구`;
+  }
   if (!code) return '出口';
   if (/^\d+$/.test(code)) return lang === 'ja' ? `${code}番出口` : `${code} 號出口`;
   return lang === 'ja' ? `${code}出口` : `${code} 出口`;
@@ -80,5 +94,6 @@ export function fromExitText(exit: MrtExit | null, walk: string, lang: Lang): st
   const code = exit?.code ?? '';
   const ex = exitLabel(code, lang);
   if (lang === 'ja') return `${ex}から${walk}`;
+  if (lang === 'ko') return `${ex}에서 ${walk}`;
   return code ? `從 ${ex}${walk}` : `從${ex}${walk}`;
 }

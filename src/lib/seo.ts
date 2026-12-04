@@ -4,6 +4,7 @@
 // - 中文：Search Console 顯示使用者多半搜尋「吸煙區」「附近吸煙區」，
 //   網站內文用正式的「吸菸區」，標題／描述同時涵蓋兩種寫法。
 // - 日文：日本使用者搜尋「喫煙所マップ」「喫煙所 地図」「台北 喫煙所」。
+// - 韓文：韓國使用者多用「흡연구역」（也有「흡연실」「흡연장」），地名用「타이베이」「대만」。
 
 import { districtName, hoursText, spotText } from '../i18n/areaText';
 import type { Lang } from '../i18n/lang';
@@ -13,7 +14,11 @@ import type { SmokingArea } from './types';
 
 export const SITE_URL = 'https://twsmokemap.vercel.app';
 
-export const SITE_NAME: Record<Lang, string> = { zh: '台灣吸菸區地圖', ja: '台湾喫煙所マップ' };
+export const SITE_NAME: Record<Lang, string> = {
+  zh: '台灣吸菸區地圖',
+  ja: '台湾喫煙所マップ',
+  ko: '대만 흡연구역 지도',
+};
 
 /** 目前資料僅涵蓋台北市（開放資料試點），用於標題與描述中的地名 */
 export const CITY = '台北';
@@ -34,6 +39,11 @@ export const HOME_META: Record<Lang, PageMeta> = {
     title: `${SITE_NAME.ja}｜台北で近くの喫煙所を探す`,
     description:
       '台北市内 200 か所以上の公式喫煙所を地図で検索。現在地から近い喫煙所、利用時間、Google マップでの徒歩ルートを確認できます。台湾の喫煙ルールと罰金（禁煙場所での喫煙は最大 1 万台湾ドル）も日本語で解説。',
+  },
+  ko: {
+    title: `${SITE_NAME.ko} | 타이베이 근처 흡연구역 찾기`,
+    description:
+      '타이베이시 공식 흡연구역 200여 곳을 지도에서 검색하세요. 현재 위치에서 가까운 흡연구역, 이용 시간, Google 지도 도보 길찾기를 확인할 수 있습니다. 대만의 흡연 규칙과 벌금(금연구역 흡연 시 최대 1만 대만달러)도 한국어로 안내합니다.',
   },
 };
 
@@ -80,6 +90,27 @@ export const PAGE_META: Record<Lang, Record<PageKey, PageMeta>> = {
         '台北MRTの駅ごとに周辺の喫煙所を検索。台北駅・西門・市政府・中山など、一番近い喫煙所とどの出口から近いかを日本語で案内します。',
     },
   },
+  ko: {
+    report: {
+      title: `담배 연기 제보 | ${SITE_NAME.ko}`,
+      description:
+        '타이베이에서 간접흡연이 신경 쓰였던 곳을 지도에 기록하세요. 제보는 연기가 많은 구역으로 표시되어 모두가 담배 연기를 피하는 데 도움이 됩니다.',
+    },
+    rules: {
+      title: `대만 흡연 규칙 | 금연구역·벌금·전자담배 | ${SITE_NAME.ko}`,
+      description:
+        '대만 「담배 위해 방지법(菸害防制法)」 핵심 정리: 실내·실외 금연구역, 흡연구역 규정, 20세 미만 흡연 금지, 전자담배 전면 금지, 금연구역 흡연 시 2,000~10,000 대만달러 벌금 등.',
+    },
+    contact: {
+      title: `문의하기 | ${SITE_NAME.ko}`,
+      description: '대만 흡연구역 지도에 대한 제안이나 데이터 오류 제보는 여기로 보내 주세요.',
+    },
+    stations: {
+      title: `MRT역 주변 흡연구역 | 타이베이 MRT 역별 검색 | ${SITE_NAME.ko}`,
+      description:
+        '타이베이 MRT 역별로 주변 흡연구역을 찾아보세요. 타이베이역·시먼·시정부·중산 등 가장 가까운 흡연구역과 몇 번 출구에서 가까운지 한국어로 안내합니다.',
+    },
+  },
 };
 
 /** 捷運站頁的標題與描述（nearby：依距離排序的附近吸菸區，至少一筆） */
@@ -95,6 +126,14 @@ export function stationMeta(
   const from = fromExitText(first.exit, walk, lang);
   const others = nearby.slice(1, 3).map((n) => n.area.name.trim());
 
+  if (lang === 'ko') {
+    return {
+      title: `${label} 흡연구역 | 주변 ${nearby.length}곳·가장 가까운 곳 ${walk} | ${SITE_NAME.ko}`,
+      description:
+        `${label} 주변 흡연구역 ${nearby.length}곳. 가장 가까운 곳은 「${first.area.name.trim()}」(${from})입니다. ` +
+        '지도와 Google 지도 도보 길찾기로 안내합니다.',
+    };
+  }
   if (lang === 'ja') {
     return {
       title: `${label} 喫煙所｜周辺 ${nearby.length} か所・最寄り${walk}｜${SITE_NAME.ja}`,
@@ -118,6 +157,7 @@ type AreaLike = Pick<SmokingArea, 'name' | 'address' | 'district' | 'note' | 'so
 export function areaLabel(name: string, lang: Lang = 'zh'): string {
   const n = name.trim();
   if (/吸[菸煙]區$/.test(n)) return n;
+  if (lang === 'ko') return `${n} 흡연구역`;
   return lang === 'ja' ? `${n} 喫煙所` : `${n} 吸菸區`;
 }
 
@@ -143,6 +183,18 @@ export function areaMeta(area: AreaLike, lang: Lang = 'zh'): PageMeta {
   const district = districtName(area.district, lang);
   const address = area.address?.trim() ?? '';
   const { hours, spot, other } = splitNote(area);
+
+  if (lang === 'ko') {
+    const parts = [`타이베이시 ${district}의 흡연구역 「${area.name.trim()}」(${address}).`];
+    if (hours) parts.push(` 이용 시간: ${hoursText(hours, 'ko')}.`);
+    const spotKo = spotText(spot, 'ko');
+    if (spotKo) parts.push(` 위치: ${spotKo}.`);
+    parts.push(' 지도에서 위치를 확인하고 Google 지도 도보 길찾기로 이동할 수 있습니다.');
+    return {
+      title: `${label} | 타이베이 ${district} | ${SITE_NAME.ko}`,
+      description: parts.join(''),
+    };
+  }
 
   if (lang === 'ja') {
     const parts = [`台北市${district}の喫煙所「${area.name.trim()}」（${address}）。`];

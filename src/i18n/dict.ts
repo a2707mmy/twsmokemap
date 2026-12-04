@@ -1,5 +1,5 @@
-// 介面文字（中文 / 日文）。中文為原本各元件內的文字，原封不動搬過來。
-// ja 的型別是 Dict（= zh 的型別），少翻任何一項 TypeScript 都會報錯。
+// 介面文字（中文 / 日文 / 韓文）。中文為原本各元件內的文字，原封不動搬過來。
+// ja、ko 的型別是 Dict（= zh 的型別），少翻任何一項 TypeScript 都會報錯。
 
 import type { Lang } from './lang';
 
@@ -74,6 +74,7 @@ const zh = {
     spot: '位置',
     spotOriginal: '原文',
     spotUntranslated: '位置',
+    colon: '：',
   },
   badge: { official: '✓ 官方資料', user: '待驗證 · 使用者提供' },
   map: {
@@ -219,6 +220,7 @@ const ja: Dict = {
     spot: '場所',
     spotOriginal: '現地表記',
     spotUntranslated: '場所（現地表記・中国語）',
+    colon: '：',
   },
   badge: { official: '✓ 公式データ', user: '未確認 · ユーザー投稿' },
   map: {
@@ -291,4 +293,148 @@ const ja: Dict = {
   },
 };
 
-export const DICT: Record<Lang, Dict> = { zh, ja };
+const ko: Dict = {
+  langName: '한국어',
+  siteName: '대만 흡연구역 지도',
+  tagline: '흡연구역 찾기 · 담배 연기 제보 · 흡연 규칙',
+  tabs: {
+    find: '지도로 찾기',
+    report: '연기 제보',
+    rules: '흡연 규칙',
+    contact: '문의하기',
+    stations: 'MRT로 찾기',
+  },
+  menu: { button: '메뉴', primaryNav: '주요 기능' },
+  stations: {
+    indexTitle: 'MRT역에서 흡연구역 찾기',
+    indexIntro: (n: number) => `타이베이 MRT ${n}개 역 주변의 흡연구역과 가장 가까운 출구를 알려 드립니다.`,
+    search: '역 이름 검색 (예: 타이베이역, 시먼)',
+    searchLabel: '역 검색',
+    noMatch: '일치하는 역이 없습니다.',
+    nearest: '가장 가까운 곳',
+    countNearby: (n: number) => `주변 ${n}곳`,
+    heading: (station: string) => `${station} 주변 흡연구역`,
+    note: '도보 시간은 출구에서 흡연구역까지의 직선거리로 계산한 것으로, 실제로는 조금 더 걸릴 수 있습니다.',
+    back: '← 전체 역 목록',
+    loading: '불러오는 중…',
+    notFound: '이 역을 찾을 수 없습니다.',
+    mapTitle: 'MRT 노선도에서 흡연구역 찾기',
+    mapHint: '역을 누르면 주변 흡연구역과 가장 가까운 출구가 표시됩니다.',
+    legendHas: '주변에 흡연구역 있음 (숫자는 개수)',
+    legendNone: '800m 이내 없음',
+    noneInfo: (station: string, name: string, km: string) =>
+      `${station} 주변 800m 이내에는 흡연구역이 없습니다. 가장 가까운 곳은 「${name}」(직선거리 약 ${km}km)입니다.`,
+    zoomIn: '확대',
+    zoomOut: '축소',
+    close: '닫기',
+  },
+  demo: {
+    lead: '현재 ',
+    mode: '데모 모드',
+    noMaps: '(Google Maps 키 미설정)',
+    noDb: '(Supabase 미연결 · 샘플 데이터 사용 중)',
+    tail: '설정이 끝나면 실제 데이터로 전환됩니다.',
+  },
+  geo: {
+    unsupported: '이 기기 또는 브라우저는 위치 기능을 지원하지 않습니다.',
+    denied: '위치 권한이 허용되지 않아 타이베이 시내 중심을 표시합니다.',
+    unavailable: '현재 위치를 가져올 수 없습니다(기기의 위치 서비스가 꺼져 있을 수 있습니다). 타이베이 시내 중심을 표시합니다.',
+    timeout: '위치 확인 시간이 초과되었습니다. 다시 시도해 주세요. 타이베이 시내 중심을 표시합니다.',
+  },
+  find: {
+    locating: '위치 확인 중…',
+    locatingToast: '위치 확인 중… 브라우저의 위치 권한을 허용해 주세요',
+    myLocation: '📍 내 위치',
+    locateAria: '내 위치 표시',
+    moveHint: '지도를 움직이면 다른 지역도 볼 수 있습니다',
+    countInView: (n: number) => `화면 안에 흡연구역 ${n}곳`,
+    sheetCount: (n: number) => `화면 안의 흡연구역 · ${n}곳`,
+    emptyTitle: '이 범위에서는 흡연구역을 찾지 못했습니다.',
+    emptyHint: '지도를 움직여 다른 지역을 찾아보세요.',
+    nearest: '가장 가까운 흡연구역',
+  },
+  detail: {
+    close: '닫기',
+    navigate: 'Google 지도로 길찾기',
+    voteTitle: '이 위치가 정확한가요?',
+    voted: '제보 완료',
+    voteLabel: '위치 정확함',
+    voteFailed: '지금은 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.',
+    hours: '이용 시간',
+    spot: '위치',
+    spotOriginal: '현지 표기',
+    spotUntranslated: '위치 (현지 표기 · 중국어)',
+    colon: ': ',
+  },
+  badge: { official: '✓ 공식 데이터', user: '미확인 · 사용자 제보' },
+  map: {
+    you: '내 위치',
+    youAccuracy: (m: number) => `내 위치 (오차 약 ${m}m)`,
+    schematic: '간이 지도 (Google Maps 키를 설정하면 실제 지도가 표시됩니다)',
+  },
+  guide: {
+    aria: '위치 권한 안내',
+    promptTitle: '📍 위치를 켜고 가까운 흡연구역 찾기',
+    promptBody: '위치 정보는 지도에 현재 위치를 표시하고 도보 시간을 계산하는 데만 쓰이며, 전송하거나 저장하지 않습니다.',
+    inAppHint: ' 앱 내 브라우저에서는 위치가 잡히지 않을 수 있습니다. 그럴 때는 Safari / Chrome으로 열어 주세요.',
+    promptHow: '버튼을 누르면 브라우저가 권한을 묻습니다. 「허용」을 선택해 주세요.',
+    enable: '위치 켜기',
+    later: '나중에',
+    deniedTitle: '현재 위치를 가져올 수 없습니다',
+    deniedBody: '위치 권한이 꺼져 있어 타이베이 시내 중심을 표시하고 있습니다. 아래 순서대로 허용해 주세요:',
+    retry: '다시 시도',
+    close: '닫기',
+  },
+  report: {
+    title: '담배 연기 제보하기',
+    intro: '비흡연자를 위해 담배 연기가 자주 나는 곳을 지도에 기록합니다.',
+    useMyLocation: '📍 현재 위치 사용',
+    situation: '상황',
+    types: { 1: '담배 피우는 사람을 봤어요', 2: '담배 냄새가 강하게 났어요', 3: '담배 냄새가 약간 났어요' },
+    timeSlot: '시간대',
+    slots: { morning: '아침', noon: '낮', evening: '저녁', night: '심야' },
+    note: '추가 설명 (선택)',
+    notePlaceholder: '예: 아케이드(騎樓) 아래, 버스 정류장 옆…',
+    submitting: '보내는 중…',
+    submit: '제보하기',
+    footnote: (max: number) =>
+      `개인 정보는 수집하지 않으며, 제보는 연기가 많은 구역(히트맵)으로만 표시됩니다. 1시간에 최대 ${max}건까지 가능합니다.`,
+    needPoint: '먼저 지도에서 담배 연기를 느낀 곳을 선택해 주세요.',
+    tooMany: (max: number) => `제보가 너무 많습니다. 1시간에 최대 ${max}건까지 가능합니다.`,
+    failed: '보내지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    thanksTitle: '제보해 주셔서 감사합니다!',
+    thanksBody: '제보는 연기 히트맵에 반영되어, 어디에서 연기가 많이 나는지 모두가 알 수 있습니다.',
+    again: '한 건 더 제보하기',
+    mapHint: '빨간 점은 사람들이 제보한 연기가 많은 곳 · 지도를 눌러 제보 위치를 조정하세요',
+  },
+  contact: {
+    title: '개발자에게 문의하기',
+    intro: '질문, 제안, 흡연구역 정보나 사이트 오류 등 무엇이든 편하게 남겨 주세요.',
+    message: '메시지',
+    messagePlaceholder: '예: 흡연구역 위치가 틀렸어요, 이런 기능이 있으면 좋겠어요, 사용하다 불편했던 점…',
+    contact: '연락처 (선택)',
+    contactPlaceholder: '이메일 등. 답장이 필요할 때만 적어 주세요',
+    submitting: '보내는 중…',
+    submit: '보내기',
+    privacy: '메시지와 연락처는 공개하지 않으며, 사이트 개선에만 사용합니다.',
+    author:
+      '이 사이트는 개인이 취미로 대만 정부의 공공데이터를 이용해 만들었습니다. 제안은 언제든 환영하지만, 곤란한 일에는 휘말리지 않게 해 주세요 🙏',
+    needMessage: '메시지를 입력해 주세요.',
+    tooMany: '메시지를 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요 (1시간에 최대 3건).',
+    failed: '보내지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    thanksTitle: '메시지 감사합니다!',
+    thanksBody: '보내 주신 의견은 사이트 개선에 참고하겠습니다.',
+    again: '한 건 더 보내기',
+  },
+  rules: {
+    heading: '대만의 흡연 규칙',
+    intro: '대만 「담배 위해 방지법(菸害防制法)」(2023/3/22 개정 시행)의 핵심 내용을 정리했습니다.',
+    faq: '자주 묻는 질문',
+    sourceLead: '위생복리부 국민건강서 자료를 바탕으로 정리했습니다. 자세한 내용과 최신 공지는 공식 사이트(중국어)를 참고하세요: ',
+    hpaLink: '국민건강서 · 담배 규제',
+    h99Link: '건강99 · 금연구역 안내',
+    disclaimer: '. 이 페이지는 참고용이며, 실제 규정은 법령과 현장 안내문을 따릅니다.',
+  },
+};
+
+export const DICT: Record<Lang, Dict> = { zh, ja, ko };

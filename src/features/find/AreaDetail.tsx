@@ -39,8 +39,8 @@ export default function AreaDetail({ area, onClose }: Props) {
     }
   }
   const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${area.lat},${area.lng}&travelmode=walking`;
-  // 日文版：官方資料的開放時間翻成日文，位置說明保留原文並標註；中文版照原樣顯示備註
-  const note = lang === 'ja' ? splitNote(area) : null;
+  // 日文、韓文版：官方資料的開放時間與位置說明顯示譯文並附原文；中文版照原樣顯示備註
+  const note = lang !== 'zh' ? splitNote(area) : null;
   const spotTranslated = note ? spotText(note.spot, lang) : null;
 
   return (
@@ -70,23 +70,23 @@ export default function AreaDetail({ area, onClose }: Props) {
         <>
           {note.hours && (
             <p className="mt-1 text-sm text-slate-600">
-              {t.detail.hours}：{hoursText(note.hours, lang)}
+              {t.detail.hours}{t.detail.colon}{hoursText(note.hours, lang)}
             </p>
           )}
           {note.spot &&
             (spotTranslated ? (
               <>
                 <p className="mt-1 text-sm text-slate-600">
-                  {t.detail.spot}：{spotTranslated}
+                  {t.detail.spot}{t.detail.colon}{spotTranslated}
                 </p>
                 {/* 原文：方便對照現場告示，或拿給當地人看 */}
                 <p className="text-xs text-slate-400">
-                  {t.detail.spotOriginal}：<span lang="zh-Hant">{note.spot}</span>
+                  {t.detail.spotOriginal}{t.detail.colon}<span lang="zh-Hant">{note.spot}</span>
                 </p>
               </>
             ) : (
               <p className="mt-1 text-sm text-slate-500">
-                {t.detail.spotUntranslated}：<span lang="zh-Hant">{note.spot}</span>
+                {t.detail.spotUntranslated}{t.detail.colon}<span lang="zh-Hant">{note.spot}</span>
               </p>
             ))}
           {note.other && (

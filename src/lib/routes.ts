@@ -1,8 +1,8 @@
 // 網址 ↔ 語言／分頁對應。每個分頁與每個吸菸區都有自己的網址，
 // 讓搜尋引擎能分別收錄，也讓使用者可以直接分享某個地點。
-// 中文網址無前綴（/rules），日文版加 /ja 前綴（/ja/rules）。
+// 中文網址無前綴（/rules），日文版加 /ja 前綴（/ja/rules），韓文版加 /ko 前綴（/ko/rules）。
 
-import { LANG_PREFIX, type Lang } from '../i18n/lang';
+import { LANG_PREFIX, LANGS, type Lang } from '../i18n/lang';
 
 export type Tab = 'find' | 'report' | 'rules' | 'contact' | 'stations';
 
@@ -37,9 +37,13 @@ export const stationPath = (slug: string, lang: Lang = 'zh') => withLang(`/stati
 export function parseRoute(pathname: string): Route {
   let path = pathname.replace(/\/+$/, '') || '/';
   let lang: Lang = 'zh';
-  if (path === '/ja' || path.startsWith('/ja/')) {
-    lang = 'ja';
-    path = path.slice(3) || '/';
+  for (const l of LANGS) {
+    const prefix = LANG_PREFIX[l];
+    if (prefix && (path === prefix || path.startsWith(prefix + '/'))) {
+      lang = l;
+      path = path.slice(prefix.length) || '/';
+      break;
+    }
   }
   const m = path.match(/^\/area\/([a-z0-9]+)$/);
   if (m) return { lang, tab: 'find', areaSlug: m[1], stationSlug: null };
