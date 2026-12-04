@@ -23,17 +23,47 @@ export async function fetchNearbyAreas(
   radiusM: number,
 ): Promise<SmokingArea[]> {
   if (HAS_SUPABASE && supabase) {
-    const { data, error } = await supabase.rpc('nearby_smoking_areas', {
-      lat: center.lat,
-      lng: center.lng,
-      radius_m: radiusM,
-    });
-    if (error) throw error;
-    return (data ?? []) as SmokingArea[];
+    try {
+      const { data, error } = await withTimeout(
+        supabase.rpc('nearby_smoking_areas', { lat: center.lat, lng: center.lng, radius_m: radiusM }),
+        DB_TIMEOUT_MS,
+      );
+      if (error) throw error;
+      return (data ?? []) as SmokingArea[];
+    } catch {
+      // 拿不到資料庫資料（故障、暫停、逾時，或搜尋引擎執行網頁時的連線限制）：
+      // 改用打包的官方吸菸區備份，頁面內容才不會變成「找不到」
+      const { default: snapshot } = await import('../data/officialAreas.json');
+      return nearbyFrom(snapshot as SmokingArea[], center, radiusM);
+    }
   }
 
-  // demo fallback：本地計算距離 + 過濾 + 排序
-  return demoAreas
+  // demo fallback
+  return nearbyFrom(demoAreas, center, radiusM);
+}
+
+/** 資料庫多久沒回應就改用備份 */
+const DB_TIMEOUT_MS = 4000;
+
+function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    Promise.resolve(p).then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+/** 本地計算距離 + 過濾 + 排序 */
+function nearbyFrom(list: SmokingArea[], center: LatLng, radiusM: number): SmokingArea[] {
+  return list
     .map((a) => ({ ...a, distance_m: distanceMeters(center, { lat: a.lat, lng: a.lng }) }))
     .filter((a) => (a.distance_m ?? Infinity) <= radiusM)
     .sort((a, b) => (a.distance_m ?? 0) - (b.distance_m ?? 0));
@@ -97,6 +127,8 @@ export async function addSmokingArea(input: NewSmokingArea): Promise<void> {
  * 資料庫函式 upvote_smoking_area 只會對已核准的吸菸區 +1（找不到則回傳 null）。
  */
 export async function upvoteArea(id: string): Promise<number | null> {
+  // 備份資料（資料庫連不上時顯示的官方吸菸區）沒有資料庫 id，無法投票
+  if (id.startsWith('seed:')) throw new Error('資料庫暫時無法連線');
   if (HAS_SUPABASE && supabase) {
     const { data, error } = await supabase.rpc('upvote_smoking_area', { area_id: id });
     if (error) throw error;

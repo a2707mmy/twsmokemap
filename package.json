@@ -6,7 +6,7 @@
   "description": "台灣吸菸區地圖 — 找吸菸區、回報煙味、宣導菸害防制規則",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && tsx scripts/prerender.ts",
+    "build": "tsx scripts/gen-areas-snapshot.ts && tsc --noEmit && vite build && tsx scripts/prerender.ts",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
