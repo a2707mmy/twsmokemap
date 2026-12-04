@@ -69,7 +69,8 @@ describe('車站文字', () => {
     const zh = stationMeta(taipei, nearby, 'zh');
     expect(zh.title.startsWith('台北車站 吸菸區｜')).toBe(true);
     expect(zh.description).toContain('臺北車站東側廣場');
-    expect(stationMeta(taipei, nearby, 'ja').title.startsWith('台北車站 喫煙所｜')).toBe(true);
+    expect(stationMeta(taipei, nearby, 'ja').title.startsWith('台北駅 喫煙所｜')).toBe(true);
+    expect(stationMeta(taipei, nearby, 'ja').description.startsWith('台北車站周辺の喫煙所')).toBe(true);
     expect(() => stationMeta(taipei, [], 'zh')).toThrow();
   });
 

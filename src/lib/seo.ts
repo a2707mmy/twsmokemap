@@ -135,8 +135,10 @@ export function stationMeta(
     };
   }
   if (lang === 'ja') {
+    // 畫面上的站名一律用中文原名，只有搜尋用的標題改成日本人搜尋的寫法（台北車站 → 台北駅）
+    const searchLabel = station.name.replace(/車站$/, '駅').replace(/站$/, '駅');
     return {
-      title: `${label} 喫煙所｜周辺 ${nearby.length} か所・最寄り${walk}｜${SITE_NAME.ja}`,
+      title: `${searchLabel} 喫煙所｜周辺 ${nearby.length} か所・最寄り${walk}｜${SITE_NAME.ja}`,
       description:
         `${label}周辺の喫煙所 ${nearby.length} か所。一番近いのは「${first.area.name.trim()}」（${from}）。` +
         '地図と Google マップの徒歩ルートで案内します。',
