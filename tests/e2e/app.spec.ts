@@ -23,7 +23,13 @@ test.describe('台灣吸菸區地圖', () => {
     await page.getByRole('link', { name: '回報煙味' }).click();
     await page.getByText('我看到有人在抽菸').click();
     await page.getByRole('button', { name: '送出回報' }).click();
-    await expect(page.getByRole('heading', { name: '感謝你的回報！' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: '感謝你的回報！' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('視情況提交給有關單位處理');
+    await dialog.getByRole('button', { name: '知道了' }).click();
+    await expect(dialog).toBeHidden();
+    // 關掉提示後留在回報頁，可以再回報
+    await expect(page.getByRole('button', { name: '送出回報' })).toBeVisible();
   });
 
   test('可切換到吸菸規則並看到法規重點', async ({ page }) => {

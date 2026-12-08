@@ -52,6 +52,14 @@ export default function ReportView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locateTick]);
 
+  // 送出完成的提示視窗：按 Esc 也能關閉
+  useEffect(() => {
+    if (!done) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDone(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [done]);
+
   async function submit() {
     if (!point) {
       setError(t.report.needPoint);
@@ -81,24 +89,6 @@ export default function ReportView() {
     } finally {
       setSubmitting(false);
     }
-  }
-
-  if (done) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <span className="text-4xl" aria-hidden>🙏</span>
-        <h2 className="text-lg font-bold text-slate-800">{t.report.thanksTitle}</h2>
-        <p className="max-w-xs text-sm text-slate-500">
-          {t.report.thanksBody}
-        </p>
-        <button
-          onClick={() => setDone(false)}
-          className="mt-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          {t.report.again}
-        </button>
-      </div>
-    );
   }
 
   return (
@@ -214,6 +204,40 @@ export default function ReportView() {
           {t.report.footnote(RATE_LIMIT_INFO.max)}
         </p>
       </aside>
+
+      {/* 送出完成：跳出提示（留在原頁，關掉後可在熱區看到剛送出的回報） */}
+      {done && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-6"
+          onClick={() => setDone(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-done-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="text-4xl" aria-hidden>
+              🙏
+            </span>
+            <h2 id="report-done-title" className="mt-2 text-lg font-bold text-slate-800">
+              {t.report.thanksTitle}
+            </h2>
+            <p className="mt-2 text-sm text-slate-500">{t.report.thanksBody}</p>
+            <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+              {t.report.forwardNotice}
+            </p>
+            <button
+              autoFocus
+              onClick={() => setDone(false)}
+              className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            >
+              {t.report.gotIt}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
