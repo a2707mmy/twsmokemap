@@ -3,6 +3,7 @@
 // 吸菸區頁原本會被判定「找不到」而改回首頁網址。
 
 import { areaSlug } from './slug';
+import officialAreas from '../data/officialAreas.json';
 
 const rpc = vi.fn();
 
@@ -21,11 +22,11 @@ describe('資料庫失敗時改用官方吸菸區備份', () => {
     expect(list.map((a) => a.id)).toEqual(['db-1']);
   });
 
-  it('資料庫回錯誤：改用備份，200 處官方吸菸區都在', async () => {
+  it('資料庫回錯誤：改用備份，官方吸菸區全部都在', async () => {
     rpc.mockResolvedValue({ data: null, error: new Error('permission denied') });
     const { fetchAllAreas } = await import('./data');
     const list = await fetchAllAreas(TAIPEI);
-    expect(list.length).toBe(200);
+    expect(list.length).toBe(officialAreas.length);
     expect(list.every((a) => a.id.startsWith('seed:'))).toBe(true);
     // 依距離排序，且吸菸區頁的網址代碼找得到對應地點（不會被判定找不到）
     expect(list[0].distance_m!).toBeLessThanOrEqual(list[1].distance_m!);
@@ -37,9 +38,12 @@ describe('資料庫失敗時改用官方吸菸區備份', () => {
     let release!: (v: unknown) => void;
     rpc.mockReturnValue(new Promise((r) => (release = r)));
     const { fetchAllAreas } = await import('./data');
-    const list = await fetchAllAreas(TAIPEI);
-    expect(list.length).toBe(200);
-    release({ data: [], error: null }); // 測試結束前讓請求結束，不留下未完成的工作
+    try {
+      const list = await fetchAllAreas(TAIPEI);
+      expect(list.length).toBe(officialAreas.length);
+    } finally {
+      release({ data: [], error: null }); // 不論成敗都讓請求結束，不留下未完成的工作（否則 Vitest 會卡住）
+    }
   });
 
   it('備份資料無法投票（不送出必定失敗的請求）', async () => {

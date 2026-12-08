@@ -4,8 +4,496 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/area/114ljav",
+      "destination": "/area/1ijwgh2",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/114ljav",
+      "destination": "/ja/area/1ijwgh2",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/114ljav",
+      "destination": "/ko/area/1ijwgh2",
+      "permanent": true
+    },
+    {
+      "source": "/area/16s11xm",
+      "destination": "/area/4d2kj1",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/16s11xm",
+      "destination": "/ja/area/4d2kj1",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/16s11xm",
+      "destination": "/ko/area/4d2kj1",
+      "permanent": true
+    },
+    {
+      "source": "/area/17zg5zt",
+      "destination": "/area/44wyug",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/17zg5zt",
+      "destination": "/ja/area/44wyug",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/17zg5zt",
+      "destination": "/ko/area/44wyug",
+      "permanent": true
+    },
+    {
+      "source": "/area/1azf78d",
+      "destination": "/area/1m2hjhl",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1azf78d",
+      "destination": "/ja/area/1m2hjhl",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1azf78d",
+      "destination": "/ko/area/1m2hjhl",
+      "permanent": true
+    },
+    {
+      "source": "/area/1d443k5",
+      "destination": "/area/puw4vj",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1d443k5",
+      "destination": "/ja/area/puw4vj",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1d443k5",
+      "destination": "/ko/area/puw4vj",
+      "permanent": true
+    },
+    {
+      "source": "/area/1dhvc13",
+      "destination": "/area/9flu95",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1dhvc13",
+      "destination": "/ja/area/9flu95",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1dhvc13",
+      "destination": "/ko/area/9flu95",
+      "permanent": true
+    },
+    {
+      "source": "/area/1f9fa6m",
+      "destination": "/area/9flu95",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1f9fa6m",
+      "destination": "/ja/area/9flu95",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1f9fa6m",
+      "destination": "/ko/area/9flu95",
+      "permanent": true
+    },
+    {
+      "source": "/area/1gg6qe5",
+      "destination": "/area/1m2hjhl",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1gg6qe5",
+      "destination": "/ja/area/1m2hjhl",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1gg6qe5",
+      "destination": "/ko/area/1m2hjhl",
+      "permanent": true
+    },
+    {
+      "source": "/area/1hoaced",
+      "destination": "/area/11hdzn2",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1hoaced",
+      "destination": "/ja/area/11hdzn2",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1hoaced",
+      "destination": "/ko/area/11hdzn2",
+      "permanent": true
+    },
+    {
+      "source": "/area/1i12xwo",
+      "destination": "/area/ykikhq",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1i12xwo",
+      "destination": "/ja/area/ykikhq",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1i12xwo",
+      "destination": "/ko/area/ykikhq",
+      "permanent": true
+    },
+    {
+      "source": "/area/1i53tsw",
+      "destination": "/area/1m0m18v",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1i53tsw",
+      "destination": "/ja/area/1m0m18v",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1i53tsw",
+      "destination": "/ko/area/1m0m18v",
+      "permanent": true
+    },
+    {
+      "source": "/area/1ip316u",
+      "destination": "/area/s0x0ya",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1ip316u",
+      "destination": "/ja/area/s0x0ya",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1ip316u",
+      "destination": "/ko/area/s0x0ya",
+      "permanent": true
+    },
+    {
+      "source": "/area/1iz2mvt",
+      "destination": "/area/sawmn9",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1iz2mvt",
+      "destination": "/ja/area/sawmn9",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1iz2mvt",
+      "destination": "/ko/area/sawmn9",
+      "permanent": true
+    },
+    {
+      "source": "/area/1ja14bm",
+      "destination": "/area/17xl4iz",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1ja14bm",
+      "destination": "/ja/area/17xl4iz",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1ja14bm",
+      "destination": "/ko/area/17xl4iz",
+      "permanent": true
+    },
+    {
+      "source": "/area/1o3i5hd",
+      "destination": "/area/1fk7edn",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1o3i5hd",
+      "destination": "/ja/area/1fk7edn",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1o3i5hd",
+      "destination": "/ko/area/1fk7edn",
+      "permanent": true
+    },
+    {
+      "source": "/area/1ofl4jj",
+      "destination": "/area/1nlmbgm",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1ofl4jj",
+      "destination": "/ja/area/1nlmbgm",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1ofl4jj",
+      "destination": "/ko/area/1nlmbgm",
+      "permanent": true
+    },
+    {
+      "source": "/area/1om09o0",
+      "destination": "/area/4d2kj1",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1om09o0",
+      "destination": "/ja/area/4d2kj1",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1om09o0",
+      "destination": "/ko/area/4d2kj1",
+      "permanent": true
+    },
+    {
+      "source": "/area/1p05u08",
+      "destination": "/area/reppmd",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1p05u08",
+      "destination": "/ja/area/reppmd",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1p05u08",
+      "destination": "/ko/area/reppmd",
+      "permanent": true
+    },
+    {
+      "source": "/area/1tz4xoo",
+      "destination": "/area/1fujfwe",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1tz4xoo",
+      "destination": "/ja/area/1fujfwe",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1tz4xoo",
+      "destination": "/ko/area/1fujfwe",
+      "permanent": true
+    },
+    {
+      "source": "/area/1ut3qrl",
+      "destination": "/area/1l9s5f2",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/1ut3qrl",
+      "destination": "/ja/area/1l9s5f2",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/1ut3qrl",
+      "destination": "/ko/area/1l9s5f2",
+      "permanent": true
+    },
+    {
+      "source": "/area/625qyk",
+      "destination": "/area/1po6s76",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/625qyk",
+      "destination": "/ja/area/1po6s76",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/625qyk",
+      "destination": "/ko/area/1po6s76",
+      "permanent": true
+    },
+    {
+      "source": "/area/6frpui",
+      "destination": "/area/agf0gy",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/6frpui",
+      "destination": "/ja/area/agf0gy",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/6frpui",
+      "destination": "/ko/area/agf0gy",
+      "permanent": true
+    },
+    {
+      "source": "/area/7itzcx",
+      "destination": "/area/puw4vj",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/7itzcx",
+      "destination": "/ja/area/puw4vj",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/7itzcx",
+      "destination": "/ko/area/puw4vj",
+      "permanent": true
+    },
+    {
+      "source": "/area/7xbkrw",
+      "destination": "/area/1ijwgh2",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/7xbkrw",
+      "destination": "/ja/area/1ijwgh2",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/7xbkrw",
+      "destination": "/ko/area/1ijwgh2",
+      "permanent": true
+    },
+    {
+      "source": "/area/dwe50n",
+      "destination": "/area/dmejbo",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/dwe50n",
+      "destination": "/ja/area/dmejbo",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/dwe50n",
+      "destination": "/ko/area/dmejbo",
+      "permanent": true
+    },
+    {
+      "source": "/area/e2ao86",
+      "destination": "/area/1buyk5b",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/e2ao86",
+      "destination": "/ja/area/1buyk5b",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/e2ao86",
+      "destination": "/ko/area/1buyk5b",
+      "permanent": true
+    },
+    {
+      "source": "/area/exlwzm",
+      "destination": "/area/168q5l",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/exlwzm",
+      "destination": "/ja/area/168q5l",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/exlwzm",
+      "destination": "/ko/area/168q5l",
+      "permanent": true
+    },
+    {
+      "source": "/area/rph5st",
+      "destination": "/area/178g3g7",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/rph5st",
+      "destination": "/ja/area/178g3g7",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/rph5st",
+      "destination": "/ko/area/178g3g7",
+      "permanent": true
+    },
+    {
+      "source": "/area/vdeqtf",
+      "destination": "/area/1q8ip2f",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/vdeqtf",
+      "destination": "/ja/area/1q8ip2f",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/vdeqtf",
+      "destination": "/ko/area/1q8ip2f",
+      "permanent": true
+    },
+    {
+      "source": "/area/vnecie",
+      "destination": "/area/1xv5a22",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/vnecie",
+      "destination": "/ja/area/1xv5a22",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/vnecie",
+      "destination": "/ko/area/1xv5a22",
+      "permanent": true
+    },
+    {
+      "source": "/area/wzy44l",
+      "destination": "/area/1s7pq1z",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/wzy44l",
+      "destination": "/ja/area/1s7pq1z",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/wzy44l",
+      "destination": "/ko/area/1s7pq1z",
+      "permanent": true
+    },
+    {
+      "source": "/area/zogner",
+      "destination": "/area/4zfazx",
+      "permanent": true
+    },
+    {
+      "source": "/ja/area/zogner",
+      "destination": "/ja/area/4zfazx",
+      "permanent": true
+    },
+    {
+      "source": "/ko/area/zogner",
+      "destination": "/ko/area/4zfazx",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/ja/(.*)", "destination": "/ja" },
-    { "source": "/(.*)", "destination": "/" }
+    {
+      "source": "/ja/(.*)",
+      "destination": "/ja"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/"
+    }
   ]
 }
