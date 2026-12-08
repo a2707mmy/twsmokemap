@@ -143,19 +143,7 @@ function renderPage(template: string, p: PageSpec, alternates: string): string {
   html = r(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${d}" />`, 'og:description');
   html = r(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${esc(url)}" />`, 'og:url');
   html = r(html, /<meta property="og:locale" content="[^"]*" \/>/, `<meta property="og:locale" content="${OG_LOCALE[p.lang]}" />`, 'og:locale');
-  if (p.lang === 'ja') {
-    // 日文頁載入日文字型（搭配 src/index.css 的 html:lang(ja)）
-    html = r(html, /family=Noto\+Sans\+TC:/, 'family=Noto+Sans+JP:', 'Google Fonts 字型連結');
-  }
-  if (p.lang === 'ko') {
-    // 韓文頁載入韓文字型，並保留繁中字型給吸菸區名稱等中文原文（搭配 src/index.css 的 html:lang(ko)）
-    html = r(
-      html,
-      /family=Noto\+Sans\+TC:wght@400;500;700/,
-      'family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700',
-      'Google Fonts 字型連結',
-    );
-  }
+  // 字型：一律用裝置內建字型，不載入網路字型（各語言的字型順序見 src/index.css 的 html:lang）
   html = r(html, /<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${t}" />`, 'twitter:title');
   html = r(html, /<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${d}" />`, 'twitter:description');
   html = r(

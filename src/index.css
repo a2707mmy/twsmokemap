@@ -8,13 +8,15 @@
   #root {
     height: 100%;
   }
-  /* 日文頁：改用日文字型，避免漢字顯示成中文字形（Noto Sans JP 由 prerender 換入日文頁的字型連結） */
+  /* 日文頁：裝置內建的日文字型，避免漢字顯示成中文字形（不下載網路字型，理由見 tailwind.config.js） */
   html:lang(ja) {
-    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, system-ui, sans-serif;
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI',
+      Meiryo, system-ui, sans-serif;
   }
-  /* 韓文頁：韓文字型；吸菸區名稱等中文原文由繁中字型補上（字型連結由 prerender 換入） */
+  /* 韓文頁：裝置內建的韓文字型；吸菸區名稱等中文原文由內建繁中字型補上 */
   html:lang(ko) {
-    font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans TC', system-ui, sans-serif;
+    font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', 'PingFang TC',
+      'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
   }
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
