@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { APIProvider, AdvancedMarker, Map, Pin, useMap } from '@vis.gl/react-google-maps';
 import { useLang, useT } from '../i18n/context';
 import { MAPS_LANGUAGE } from '../i18n/lang';
@@ -40,9 +40,53 @@ const AREA_COLORS = {
 const hasValidCoords = <T extends { lat: number; lng: number }>(x: T) =>
   Number.isFinite(x.lat) && Number.isFinite(x.lng);
 
-/** 對外的地圖元件：有金鑰用 Google Maps，否則用示意地圖。 */
+// Google 地圖金鑰驗證失敗（網址未授權、額度或帳單問題）時，Google 會呼叫 window.gm_authFailure。
+// 曾發生：驗證失敗後地圖標記元件丟出錯誤，整個網站變成全白。改成只把地圖換成示意地圖。
+let mapsAuthFailed = false;
+const authFailureListeners = new Set<() => void>();
+if (typeof window !== 'undefined') {
+  (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => {
+    mapsAuthFailed = true;
+    authFailureListeners.forEach((notify) => notify());
+  };
+}
+
+function useMapsAuthFailed(): boolean {
+  const [failed, setFailed] = useState(mapsAuthFailed);
+  useEffect(() => {
+    const notify = () => setFailed(true);
+    authFailureListeners.add(notify);
+    if (mapsAuthFailed) notify();
+    return () => {
+      authFailureListeners.delete(notify);
+    };
+  }, []);
+  return failed;
+}
+
+/** Google 地圖出錯時只換掉地圖，網站其他部分照常運作 */
+class MapErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.warn('Google 地圖發生錯誤，改用示意地圖', error);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** 對外的地圖元件：有金鑰用 Google Maps，否則（或 Google 地圖出錯時）用示意地圖。 */
 export default function MapView(props: MapViewProps) {
-  return HAS_GOOGLE_MAPS ? <GoogleMapView {...props} /> : <SchematicMap {...props} />;
+  const authFailed = useMapsAuthFailed();
+  if (!HAS_GOOGLE_MAPS || authFailed) return <SchematicMap {...props} />;
+  return (
+    <MapErrorBoundary fallback={<SchematicMap {...props} />}>
+      <GoogleMapView {...props} />
+    </MapErrorBoundary>
+  );
 }
 
 // 每次成功定位（recenterKey 遞增）就把地圖平移＋拉近到使用者位置，

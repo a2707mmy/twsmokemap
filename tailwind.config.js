@@ -18,7 +18,16 @@ export default {
         smell: '#dc2626',
       },
       fontFamily: {
-        sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+        // 用裝置內建的中文字型，不從 Google Fonts 下載（思源黑體網路字型約 1 MB，會拖慢手機載入）：
+        // iPhone／Mac 蘋方、Android 內建思源黑體（Noto Sans CJK）、Windows 微軟正黑體
+        sans: [
+          '"PingFang TC"',
+          '"Noto Sans TC"',
+          '"Noto Sans CJK TC"',
+          '"Microsoft JhengHei"',
+          'system-ui',
+          'sans-serif',
+        ],
       },
     },
   },
