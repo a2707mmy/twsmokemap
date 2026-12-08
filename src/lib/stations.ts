@@ -63,6 +63,28 @@ export function hasStationPage(nearby: NearbyArea<unknown>[]): boolean {
   return nearby.length > 0 && nearby[0].distance <= STATION_PAGE_MAX_M;
 }
 
+export interface NearbyStation {
+  station: MrtStation;
+  /** 從最近出口走到這個吸菸區的距離（公尺） */
+  distance: number;
+  exit: MrtExit | null;
+}
+
+/**
+ * 吸菸區附近的捷運站（步行約 10 分鐘內，依距離排序），供吸菸區頁連到車站頁。
+ * 這個距離內的車站，最近的吸菸區一定也在範圍內，所以必定有車站頁（見 hasStationPage）。
+ */
+export function stationsNearArea(area: LatLng, stations: MrtStation[], max = 2): NearbyStation[] {
+  return stations
+    .map((station) => {
+      const [best] = nearbyAreas(station, [area]);
+      return best ? { station, distance: best.distance, exit: best.exit } : null;
+    })
+    .filter((x): x is NearbyStation => x !== null && x.distance <= STATION_PAGE_MAX_M)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, max);
+}
+
 /** 韓文站名（不含「역」，只用於韓文版搜尋）；沒有對照時用原名去掉「站」 */
 export function stationNameKo(name: string): string {
   return STATION_KO[name] ?? name.replace(/車?站$/, '');

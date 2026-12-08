@@ -75,8 +75,8 @@ test.describe('台灣吸菸區地圖', () => {
     await expect(page.getByRole('link', { name: '以 Google Maps 導航' })).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(name));
     await expect(page.getByRole('dialog', { name: '位置權限說明' })).toBeHidden();
-    // 尚未定位：不顯示從預設中心算出的「步行時間」
-    await expect(page.getByText(/步行/)).toHaveCount(0);
+    // 尚未定位：不顯示從預設中心算出的「步行時間」（附近捷運站的「從出口步行…」不算）
+    await expect(page.getByText(/^步行/)).toHaveCount(0);
   });
 
   test('點選吸菸區後網址變成該地點，關閉後回首頁網址', async ({ page }) => {
@@ -398,7 +398,7 @@ test.describe('用捷運找（路線圖）', () => {
 
     await expect(page).toHaveURL(/\/station\/[a-z0-9]+$/);
     await expect(page.getByRole('heading', { name: '台北車站 附近的吸菸區' })).toBeVisible();
-    await expect(page).toHaveTitle(/^台北車站 吸菸區｜/);
+    await expect(page).toHaveTitle(/^台北車站吸菸區・吸煙區｜/);
     await expect(page.getByTestId('landmark')).toBeVisible();
     // 範例資料中，台北車站東三門外吸菸區就在車站旁
     const item = page.getByRole('link', { name: /台北車站東三門外吸菸區/ });
@@ -576,4 +576,16 @@ test.describe('選單按鈕與語言切換', () => {
     await expect(page).toHaveURL(new RegExp(`/ja/station/${slug}$`));
     await expect(page.getByRole('heading', { name: '台北車站周辺の喫煙所' })).toBeVisible();
   });
+});
+
+test('吸菸區卡片的附近捷運站連到車站頁（站內切換、不重新載入）', async ({ page }) => {
+  await page.goto(`/area/${areaSlug('市民廣場旁吸菸區')}`);
+  const line = page.getByText('附近捷運站');
+  await expect(line).toBeVisible();
+  const link = line.getByRole('link').first();
+  const href = await link.getAttribute('href');
+  expect(href).toMatch(/^\/station\//);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
 });

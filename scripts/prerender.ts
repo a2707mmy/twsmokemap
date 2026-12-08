@@ -32,6 +32,7 @@ import {
   hasStationPage,
   nearbyAreas,
   stationLabel,
+  stationsNearArea,
   type MrtStation,
 } from '../src/lib/stations';
 import stationsData from '../src/data/mrtStations.json';
@@ -242,6 +243,7 @@ function areaPage(a: Area, lang: Lang): PageSpec {
     hours ? `        <p>${tx.hours}${esc(hoursText(hours, lang))}</p>` : '',
     spotLines(spot, lang),
     other ? `        <p lang="zh-Hant">${esc(other)}</p>` : '',
+    nearStationsLine(a, lang),
     `        <p><a href="${esc(navUrl)}">${tx.navigate}</a></p>`,
     `        <h2>${tx.nearby}</h2>`,
     `        <ul>`,
@@ -379,6 +381,20 @@ const stationItems = (stationsData as MrtStation[])
   .map((station) => ({ station, nearby: nearbyAreas(station, areas) }))
   .filter((x) => hasStationPage(x.nearby));
 type StationItem = (typeof stationItems)[number];
+const stationPageSlugs = new Set(stationItems.map((x) => x.station.slug));
+
+/** 吸菸區頁的「附近捷運站」：連到車站頁（與前端 AreaDetail 同一套判斷） */
+function nearStationsLine(a: Area, lang: Lang): string {
+  const near = stationsNearArea(a, stationsData as MrtStation[]);
+  if (!near.length) return '';
+  const d = DICT[lang].detail;
+  const items = near.map((n) => {
+    if (!stationPageSlugs.has(n.station.slug)) throw new Error(`${a.name} 連到沒有車站頁的 ${n.station.name}`);
+    const walk = fromExitText(n.exit, formatWalk(n.distance, lang), lang);
+    return `<a href="${stationPath(n.station.slug, lang)}">${esc(stationLabel(n.station.name))}</a>${esc(lang === 'ko' ? ` (${walk})` : `（${walk}）`)}`;
+  });
+  return `        <p>🚇 ${esc(d.nearStation)}${esc(d.colon)}${items.join(lang === 'ko' ? ', ' : '、')}</p>`;
+}
 
 function stationPage({ station, nearby }: StationItem, lang: Lang): PageSpec {
   const tx = TEXT[lang];

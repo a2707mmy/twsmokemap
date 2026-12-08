@@ -6,8 +6,10 @@ import {
   fromExitText,
   hasStationPage,
   nearbyAreas,
+  STATION_PAGE_MAX_M,
   STATION_RADIUS_M,
   stationLabel,
+  stationsNearArea,
   type MrtStation,
 } from './stations';
 
@@ -64,10 +66,10 @@ describe('車站文字', () => {
     expect(fromExitText(null, '步行約 3 分鐘', 'zh')).toBe('從出口步行約 3 分鐘');
   });
 
-  it('車站頁標題以「站名 吸菸區」開頭（對應常見搜尋）', () => {
+  it('車站頁標題以「站名吸菸區・吸煙區」開頭（對應常見搜尋）', () => {
     const nearby = nearbyAreas(taipei, [{ name: '臺北車站東側廣場', lat: taipei.lat, lng: taipei.lng + 0.001 }]);
     const zh = stationMeta(taipei, nearby, 'zh');
-    expect(zh.title.startsWith('台北車站 吸菸區｜')).toBe(true);
+    expect(zh.title.startsWith('台北車站吸菸區・吸煙區｜')).toBe(true);
     expect(zh.description).toContain('臺北車站東側廣場');
     expect(stationMeta(taipei, nearby, 'ja').title.startsWith('台北駅 喫煙所｜')).toBe(true);
     expect(stationMeta(taipei, nearby, 'ja').description.startsWith('台北車站周辺の喫煙所')).toBe(true);
@@ -83,5 +85,26 @@ describe('車站文字', () => {
       stationSlug: taipei.slug,
     });
     expect(parseRoute('/stations')).toEqual({ lang: 'zh', tab: 'stations', areaSlug: null, stationSlug: null });
+  });
+});
+
+describe('吸菸區頁的附近捷運站', () => {
+  it('台北車站東側廣場：最近的是台北車站，最多 2 站、都在步行約 10 分鐘內', () => {
+    const near = stationsNearArea({ lat: 25.047989, lng: 121.518077 }, all);
+    expect(near[0].station.name).toBe('台北車站');
+    expect(near.length).toBeLessThanOrEqual(2);
+    for (const n of near) expect(n.distance).toBeLessThanOrEqual(STATION_PAGE_MAX_M);
+    // 這個距離內的車站必定有車站頁
+    for (const n of near) expect(hasStationPage(nearbyAreas(n.station, [{ lat: 25.047989, lng: 121.518077 }]))).toBe(true);
+  });
+
+  it('離捷運站很遠的地點（陽明山擎天崗）：沒有附近捷運站', () => {
+    expect(stationsNearArea({ lat: 25.16647, lng: 121.57381 }, all)).toEqual([]);
+  });
+
+  it('車站頁中文標題：站名與「吸菸區・吸煙區」相連，對應「中山站吸煙區」這類搜尋', () => {
+    const area = { name: '測試吸菸區', lat: taipei.lat, lng: taipei.lng };
+    const m = stationMeta(taipei, nearbyAreas(taipei, [area]), 'zh');
+    expect(m.title.startsWith('台北車站吸菸區・吸煙區｜附近 1 處')).toBe(true);
   });
 });

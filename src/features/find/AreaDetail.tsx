@@ -1,21 +1,42 @@
-import { useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { hoursText, spotText } from '../../i18n/areaText';
 import { useLang, useT } from '../../i18n/context';
 import { hasVoted, rememberVote, upvoteArea } from '../../lib/data';
 import { formatWalk } from '../../lib/geo';
 import { splitNote } from '../../lib/seo';
+import { stationPath } from '../../lib/routes';
+import { fromExitText, stationLabel, stationsNearArea, type MrtStation, type NearbyStation } from '../../lib/stations';
 import type { SmokingArea } from '../../lib/types';
 import { SourceBadge } from '../../components/Badge';
 
 interface Props {
   area: SmokingArea;
   onClose: () => void;
+  /** 站內切換頁面（不重新載入）；沒給就用一般連結 */
+  onNavigate?: (path: string) => void;
 }
 
+// 捷運站資料（約 54KB）用到才載入，載入一次後共用
+let stationsPromise: Promise<MrtStation[]> | null = null;
+const loadStations = () =>
+  (stationsPromise ??= import('../../data/mrtStations.json').then((m) => m.default as MrtStation[]));
+
+const isPlainClick = (e: MouseEvent) =>
+  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
+
 /** 底部彈出的吸菸區詳情卡。 */
-export default function AreaDetail({ area, onClose }: Props) {
+export default function AreaDetail({ area, onClose, onNavigate }: Props) {
   const lang = useLang();
   const t = useT();
+  // 附近捷運站：連到車站頁（使用者可看同一站附近的其他吸菸區；搜尋引擎也能循連結找到車站頁）
+  const [nearStations, setNearStations] = useState<NearbyStation[]>([]);
+  useEffect(() => {
+    let active = true;
+    loadStations().then((s) => active && setNearStations(stationsNearArea(area, s)));
+    return () => {
+      active = false;
+    };
+  }, [area.lat, area.lng]);
   // 「👍 位置正確」：真的存進資料庫；這台裝置投過的地點記在 localStorage，避免重複按
   const [votes, setVotes] = useState(area.upvotes);
   const [voted, setVoted] = useState(() => hasVoted(area.name));
@@ -97,6 +118,34 @@ export default function AreaDetail({ area, onClose }: Props) {
         </>
       ) : (
         area.note && <p className="mt-1 text-sm text-slate-500">{area.note}</p>
+      )}
+
+      {nearStations.length > 0 && (
+        <p className="mt-1 text-sm text-slate-600">
+          🚇 {t.detail.nearStation}
+          {t.detail.colon}
+          {nearStations.map((n, i) => {
+            const path = stationPath(n.station.slug, lang);
+            const walk = fromExitText(n.exit, formatWalk(n.distance, lang), lang);
+            return (
+              <span key={n.station.slug}>
+                {i > 0 && (lang === 'ko' ? ', ' : '、')}
+                <a
+                  href={path}
+                  onClick={(e) => {
+                    if (!onNavigate || !isPlainClick(e)) return;
+                    e.preventDefault();
+                    onNavigate(path);
+                  }}
+                  className="font-medium text-brand-700 underline underline-offset-2"
+                >
+                  {stationLabel(n.station.name)}
+                </a>
+                <span className="text-slate-500">{lang === 'ko' ? ` (${walk})` : `（${walk}）`}</span>
+              </span>
+            );
+          })}
+        </p>
       )}
 
       <div className="mt-3 flex gap-2">

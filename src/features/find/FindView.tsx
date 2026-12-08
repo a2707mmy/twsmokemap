@@ -21,9 +21,11 @@ function inBounds(a: SmokingArea, b: Bounds): boolean {
 interface FindViewProps {
   /** 從 /area/<代碼> 進來時指定要顯示的吸菸區 */
   focusSlug?: string | null;
+  /** 站內切換頁面（例：吸菸區卡片上的捷運站連結） */
+  onNavigate?: (path: string) => void;
 }
 
-export default function FindView({ focusSlug = null }: FindViewProps) {
+export default function FindView({ focusSlug = null, onNavigate }: FindViewProps) {
   const lang = useLang();
   const t = useT();
   const { center, userLocation, accuracy, status, message, locateTick, locate, autoLocate, setCenter } =
@@ -201,7 +203,7 @@ export default function FindView({ focusSlug = null }: FindViewProps) {
         {/* 詳情卡 */}
         {/* key：換地點時重設詳情卡的狀態（投票等） */}
         {selected && (
-          <AreaDetail key={selected.id} area={selected} onClose={() => setSelectedId(null)} />
+          <AreaDetail key={selected.id} area={selected} onClose={() => setSelectedId(null)} onNavigate={onNavigate} />
         )}
 
         {/* 手機：底部可展開清單（選到地點顯示詳情時隱藏） */}
