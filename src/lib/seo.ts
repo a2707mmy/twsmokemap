@@ -145,7 +145,8 @@ export function stationMeta(
     };
   }
   return {
-    title: `${label} 吸菸區｜附近 ${nearby.length} 處・最近${walk}｜${SITE_NAME.zh}`,
+    // 「中山站吸菸區・吸煙區」：站名與吸菸區相連，對應大家實際搜尋的「中山站吸煙區」「中山站吸菸區」
+    title: `${label}吸菸區・吸煙區｜附近 ${nearby.length} 處・最近${walk}｜${SITE_NAME.zh}`,
     description:
       `${label}附近的吸菸區（吸煙區）共 ${nearby.length} 處：最近的是「${first.area.name.trim()}」，${from}。` +
       (others.length ? `另有${others.map((o) => `「${o}」`).join('、')}等，` : '') +

@@ -125,6 +125,12 @@ export default function App() {
     window.location.href = pathInLang(window.location.pathname, to);
   };
 
+  // 站內切換頁面（車站頁、吸菸區卡片上的捷運站連結）
+  const navigate = (path: string) => {
+    window.history.pushState(null, '', path);
+    setRoute(parseRoute(path));
+  };
+
   const inMenu = tab === 'rules' || tab === 'contact';
 
   return (
@@ -232,17 +238,14 @@ export default function App() {
 
         {/* 內容區（pb-safe：手機沒有底部導覽列了，避開 iPhone 底部的 Home 條） */}
         <main className="relative flex-1 overflow-hidden pb-safe">
-          {tab === 'find' && <FindView focusSlug={route.areaSlug} />}
+          {tab === 'find' && <FindView focusSlug={route.areaSlug} onNavigate={navigate} />}
           {tab === 'report' && <ReportView />}
           {tab === 'rules' && <RulesView />}
           {tab === 'contact' && <ContactView />}
           {tab === 'stations' && (
             <StationsView
               stationSlug={route.stationSlug}
-              onNavigate={(path: string) => {
-                window.history.pushState(null, '', path);
-                setRoute(parseRoute(path));
-              }}
+              onNavigate={navigate}
             />
           )}
         </main>

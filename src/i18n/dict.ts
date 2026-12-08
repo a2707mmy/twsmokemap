@@ -66,6 +66,7 @@ const zh = {
   detail: {
     close: '關閉',
     navigate: '以 Google Maps 導航',
+    nearStation: '附近捷運站',
     voteTitle: '這個地點正確嗎？',
     voted: '已回報',
     voteLabel: '位置正確',
@@ -212,6 +213,7 @@ const ja: Dict = {
   detail: {
     close: '閉じる',
     navigate: 'Google マップで徒歩ルート',
+    nearStation: '最寄りの MRT 駅',
     voteTitle: 'この場所は正しいですか？',
     voted: '報告済み',
     voteLabel: '場所は正しい',
@@ -356,6 +358,7 @@ const ko: Dict = {
   detail: {
     close: '닫기',
     navigate: 'Google 지도로 길찾기',
+    nearStation: '가까운 MRT역',
     voteTitle: '이 위치가 정확한가요?',
     voted: '제보 완료',
     voteLabel: '위치 정확함',
